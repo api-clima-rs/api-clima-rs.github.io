@@ -4,6 +4,10 @@
 
 API de leitura para agregacao de outras apis publicas com dados abertos, foco em clima.
 
+## 🚀 [Acessar o aplicativo](https://api-clima-rs.github.io/pages/index.html)
+
+**Aplicativo online:** <https://api-clima-rs.github.io/pages/index.html>
+
 Aplicativo climático (front end) para os **496 municípios do Rio Grande do Sul**, construído
 inteiramente sobre o agregador de APIs abertas — **nenhuma chave de API é necessária**.
 
@@ -33,6 +37,8 @@ inteiramente sobre o agregador de APIs abertas — **nenhuma chave de API é nec
 
 ## Aplicativo
 
+Acesse pela web: <https://api-clima-rs.github.io/pages/index.html>
+
 ```bash
 https://api-clima-rs.github.io/pages/index.html
 ```
@@ -49,6 +55,9 @@ Recursos:
 - painel JSON do município (`?city=` ou botão **Ver JSON**).
 
 ## API / saída JSON
+
+- Aplicativo: <https://api-clima-rs.github.io/pages/index.html?city=Porto%20Alegre>
+- JSON puro: <https://api-clima-rs.github.io/pages/raw.html?city=Porto%20Alegre>
 
 ```bash
 https://api-clima-rs.github.io/pages/index.html?city=Porto Alegre
