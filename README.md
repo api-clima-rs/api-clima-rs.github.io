@@ -7,6 +7,10 @@ API de leitura para agregacao de outras apis publicas com dados abertos, foco em
 Aplicativo climático (front end) para os **496 municípios do Rio Grande do Sul**, construído
 inteiramente sobre o agregador de APIs abertas — **nenhuma chave de API é necessária**.
 
+![Aplicativo Clima RS — Porto Alegre](docs/app-clima-rs.png)
+
+*Captura de tela do aplicativo em `pages/index.html?city=Porto Alegre`.*
+
 - CLIMA-RS
 - SIMAGRO
 - ANA
