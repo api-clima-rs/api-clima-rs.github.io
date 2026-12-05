@@ -2,24 +2,190 @@
 <html lang="pt-br">
 <head>
   <meta charset="UTF-8">
-  <title>JSON</title>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-9L0C201PP7"></script>
-    <script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clima RS · Agregador de APIs climáticas de acesso aberto</title>
+  <meta name="description" content="Aplicativo climático do Rio Grande do Sul construído sobre um agregador de APIs públicas de dados abertos: Open-Meteo, Clima RS, SIMAGRO, ANA, IBGE, INPE, NASA, USGS, OpenStreetMap e mais.">
+  <meta name="theme-color" content="#070b14">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="assets/app.css">
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9L0C201PP7"></script>
+  <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-
     gtag('config', 'G-9L0C201PP7');
-    </script>
+  </script>
 </head>
 <body>
-    <script src="../api/controller/cities/v1/ct.js"></script>
-    <script>
-        getDataTo(new URLSearchParams(window.location.search).get("city")).then(e => {
-            document.body.innerHTML = `<pre>${JSON.stringify(e, null, 2)}</pre>`;
-            document.contentType = "application/json";
-        });
-    </script>
+  <div class="aurora" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="./index.html" aria-label="Clima RS, página inicial">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17.5 19a4.5 4.5 0 0 0 .5-8.96A6 6 0 0 0 6.2 9.5 4.25 4.25 0 0 0 7 19h10.5Z"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <strong>Clima<strong class="brand-rs">RS</strong></strong>
+        <small>agregador de APIs climáticas · dados abertos</small>
+      </span>
+    </a>
+
+    <div class="search" role="search">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.6-3.6"></path>
+      </svg>
+      <input id="search" type="search" autocomplete="off" spellcheck="false"
+             placeholder="Buscar cidade do RS (496 municípios)…"
+             aria-label="Buscar cidade" aria-expanded="false" aria-controls="suggestions" role="combobox">
+      <button id="geo" class="icon-btn" type="button" title="Usar minha localização" aria-label="Usar minha localização">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3.2"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+        </svg>
+      </button>
+      <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
+    </div>
+  </header>
+
+  <main>
+    <section class="quick" aria-label="Cidades frequentes">
+      <span class="quick-label">Acesso rápido</span>
+      <div id="quick-chips" class="chips"></div>
+    </section>
+
+    <section id="empty" class="empty">
+      <div class="empty-card">
+        <h1>Clima de <em>todos</em> os municípios do Rio Grande do Sul</h1>
+        <p>
+          Um único lugar para consultar temperatura, chuva, vento, umidade, qualidade do ar,
+          radiação solar, nível de rios e alertas — combinando
+          <strong>Open-Meteo</strong>, <strong>Clima&nbsp;RS</strong>, <strong>SIMAGRO</strong>,
+          <strong>ANA</strong>, <strong>IBGE</strong>, <strong>INPE</strong>, <strong>NASA</strong>,
+          <strong>USGS</strong> e <strong>OpenStreetMap</strong>.
+        </p>
+        <div class="empty-stats">
+          <div><b>496</b><span>municípios</span></div>
+          <div><b>20+</b><span>fontes abertas</span></div>
+          <div><b>100%</b><span>sem chave de API</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="app" class="app" hidden>
+      <div class="city-head">
+        <div class="city-title">
+          <h1 id="city-name">—</h1>
+          <div class="city-meta">
+            <span id="city-ibge" class="pill"></span>
+            <span id="city-coords" class="pill mono"></span>
+            <a id="city-ibge-link" class="pill link" target="_blank" rel="noopener">IBGE</a>
+            <a id="city-osm-link" class="pill link" target="_blank" rel="noopener">OpenStreetMap</a>
+          </div>
+        </div>
+        <div class="city-actions">
+          <button id="refresh" class="ghost-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"></path><path d="M20 5v6h-6"></path></svg>
+            Atualizar
+          </button>
+          <button id="toggle-raw" class="ghost-btn" type="button" aria-pressed="false">Ver JSON</button>
+        </div>
+      </div>
+
+      <div class="hero">
+        <div class="hero-main">
+          <div id="hero-icon" class="hero-icon" aria-hidden="true"></div>
+          <div class="hero-temp">
+            <span id="temp">--</span><sup>°C</sup>
+          </div>
+          <div class="hero-desc">
+            <strong id="condition">Carregando…</strong>
+            <span id="feels">Sensação térmica --</span>
+          </div>
+        </div>
+        <div class="hero-metrics" id="hero-metrics"></div>
+        <p id="hero-updated" class="hero-updated"></p>
+      </div>
+
+      <div class="grid">
+        <article class="card span-2" id="card-daily">
+          <header class="card-head">
+            <h2>Previsão de 7 dias</h2>
+            <span class="card-src">open-meteo</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div></div>
+        </article>
+
+        <article class="card span-2" id="card-hourly">
+          <header class="card-head">
+            <h2>Probabilidade de chuva · próximas 24h</h2>
+            <span class="card-src">open-meteo</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-chart"></div></div>
+        </article>
+
+        <article class="card" id="card-air">
+          <header class="card-head">
+            <h2>Qualidade do ar</h2>
+            <span class="card-src">open-meteo</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
+        </article>
+
+        <article class="card" id="card-sun">
+          <header class="card-head">
+            <h2>Sol</h2>
+            <span class="card-src">sunrise-sunset</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
+        </article>
+
+        <article class="card" id="card-geo">
+          <header class="card-head">
+            <h2>Relevo &amp; altitude</h2>
+            <span class="card-src">opentopodata</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
+        </article>
+
+        <article class="card" id="card-hidro">
+          <header class="card-head">
+            <h2>Rios &amp; cotas (ANA)</h2>
+            <span class="card-src">clima.rs</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
+        </article>
+      </div>
+
+      <section class="sources">
+        <div class="sources-head">
+          <h2>Fontes de dados abertos</h2>
+          <p>Todas as URLs são públicas e podem ser consumidas diretamente.</p>
+        </div>
+        <div id="sources-grid" class="sources-grid"></div>
+      </section>
+
+      <section id="raw-panel" class="raw" hidden>
+        <div class="raw-head">
+          <h2>JSON do agregador</h2>
+          <button id="copy-raw" class="ghost-btn" type="button">Copiar</button>
+        </div>
+        <pre id="raw-json"></pre>
+      </section>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>
+      <strong>Clima RS</strong> · agregador de APIs públicas com dados abertos ·
+      <a href="https://github.com/api-clima-rs/api-clima-rs.github.io" target="_blank" rel="noopener">código-fonte</a> ·
+      <a href="raw.html" target="_blank" rel="noopener">saída JSON</a>
+    </p>
+    <p class="footer-note">Dados de terceiros sujeitos às licenças de cada provedor. Nenhuma chave de API é necessária.</p>
+  </footer>
+
+  <script src="../api/controller/cities/v1/ct.js"></script>
+  <script src="assets/app.js"></script>
 </body>
 </html>

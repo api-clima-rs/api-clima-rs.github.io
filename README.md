@@ -1,8 +1,11 @@
-# api-meu-rs.github.io
+# api-clima-rs.github.io
 
 ![Visitors](https://api.visitorbadge.io/api/visitors?path=https://github.com/api-meu-rs/api-meu-rs.github.io&countColor=%232ea44f)
 
-API de leitura para agregacao de outras apis publicas com dados abertos, foco em clima
+API de leitura para agregacao de outras apis publicas com dados abertos, foco em clima.
+
+Aplicativo climático (front end) para os **496 municípios do Rio Grande do Sul**, construído
+inteiramente sobre o agregador de APIs abertas — **nenhuma chave de API é necessária**.
 
 - CLIMA-RS
 - SIMAGRO
@@ -24,15 +27,28 @@ API de leitura para agregacao de outras apis publicas com dados abertos, foco em
 - OPEN-ELEVATION
 - GBIF
 
+## Aplicativo
 
-DOC:
 ```bash
-https://api-clima-rs.github.io
+https://api-clima-rs.github.io/pages/index.html
 ```
 
-Exemplo GET:
+Recursos:
+
+- busca de municípios com autocompletar (tolerante a acentos) e geolocalização;
+- tempo atual, sensação térmica, umidade, vento, chuva e índice UV;
+- previsão de 7 dias e gráfico de probabilidade de chuva para 24 h;
+- qualidade do ar (European AQI, PM2,5, PM10, O₃, NO₂, CO);
+- nascer/pôr do sol com duração do dia;
+- altitude, relevo e cotas de rios (ANA / SIMAGRO);
+- grade com todas as URLs abertas do agregador, agrupadas por provedor;
+- painel JSON do município (`?city=` ou botão **Ver JSON**).
+
+## API / saída JSON
+
 ```bash
 https://api-clima-rs.github.io/pages/index.html?city=Porto Alegre
+https://api-clima-rs.github.io/pages/raw.html?city=Porto Alegre
 ```
 
 Exemplo Response:
@@ -81,4 +97,22 @@ Exemplo Response:
   "url_ibge_loc": "https://servicodados.ibge.gov.br/api/v1/localidades/municipios/4314902",
   "url_ibge_bng": "https://servicodados.ibge.gov.br/api/v1/bngb/municipio/4314902/nomesgeograficos"
 }
+```
+
+## Estrutura
+
+```text
+api/controller/cities/v1/ct.js   controlador (cache + getDataTo/ClimaRS)
+api/repository/data/cities.json  base dos 496 municípios do RS
+pages/index.html                 aplicativo climático
+pages/raw.html                   saída JSON pura
+pages/assets/app.css             folha de estilos
+pages/assets/app.js              lógica do aplicativo
+```
+
+## Desenvolvimento local
+
+```bash
+python -m http.server 8765
+# http://127.0.0.1:8765/pages/index.html?city=Porto Alegre
 ```

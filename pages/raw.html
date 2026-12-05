@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JSON · Clima RS</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="assets/app.css">
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-9L0C201PP7"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-9L0C201PP7');
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./index.html" aria-label="Clima RS">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 0 0 .5-8.96A6 6 0 0 0 6.2 9.5 4.25 4.25 0 0 0 7 19h10.5Z"/></svg>
+      </span>
+      <span class="brand-text"><strong>Clima<span class="brand-rs">RS</span></strong><small>saída JSON</small></span>
+    </a>
+    <a class="ghost-btn" href="./index.html" style="margin-left:auto">Ir para o aplicativo</a>
+  </header>
+
+  <main>
+    <section class="raw" style="margin-top:0">
+      <div class="raw-head">
+        <h2 id="raw-title">JSON do agregador</h2>
+        <span class="card-src" id="raw-hint">?city=Nome da cidade</span>
+      </div>
+      <pre id="raw-json">Carregando…</pre>
+    </section>
+  </main>
+
+  <script src="../api/controller/cities/v1/ct.js"></script>
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var city = params.get('city');
+      var target = document.getElementById('raw-json');
+      var title = document.getElementById('raw-title');
+
+      if (!city) {
+        title.textContent = 'Nenhuma cidade informada';
+        target.textContent = 'Use: raw.html?city=Porto Alegre';
+        document.contentType = 'application/json';
+        return;
+      }
+
+      getDataTo(city).then(function (data) {
+        if (!data) {
+          title.textContent = 'Cidade não encontrada';
+          target.textContent = 'Nenhum registro para "' + city + '".';
+          return;
+        }
+        title.textContent = city;
+        target.textContent = JSON.stringify(data, null, 2);
+        document.contentType = 'application/json';
+      }).catch(function (error) {
+        title.textContent = 'Erro';
+        target.textContent = String(error && error.message ? error.message : error);
+      });
+    })();
+  </script>
+</body>
+</html>

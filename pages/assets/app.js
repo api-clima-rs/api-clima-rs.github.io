@@ -1,0 +1,747 @@
+/* =============================================================================
+ * Clima RS — frontend do agregador de APIs climáticas de acesso aberto
+ * Municípios do Rio Grande do Sul · dados abertos · sem chave de API
+ * ========================================================================== */
+(function () {
+  'use strict';
+
+  var DATA_URL = 'https://raw.githubusercontent.com/api-clima-rs/api-clima-rs.github.io/refs/heads/main/api/repository/data/cities.json';
+  var QUICK = ['Porto Alegre', 'Caxias do Sul', 'Pelotas', 'Santa Maria', 'Rio Grande', 'Novo Hamburgo', 'Passo Fundo', 'Uruguaiana', 'Bagé', 'Torres'];
+  var TZ = 'America/Sao_Paulo';
+
+  var state = {
+    cities: [],
+    index: new Map(),
+    current: null,
+    requestId: 0,
+    elevation: null,
+    chart: null
+  };
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  /* ------------------------------------------------------------- utilities -- */
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function normalize(value) {
+    return String(value == null ? '' : value)
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().trim();
+  }
+
+  var nf0 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+  var nf1 = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+  function num(value, digits) {
+    if (value == null || value === '' || isNaN(Number(value))) return '--';
+    return (digits === 0 ? nf0 : nf1).format(Number(value));
+  }
+
+  function debounce(fn, wait) {
+    var timer = null;
+    return function () {
+      var args = arguments, ctx = this;
+      clearTimeout(timer);
+      timer = setTimeout(function () { fn.apply(ctx, args); }, wait);
+    };
+  }
+
+  function fetchJson(url, timeoutMs) {
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs || 14000) : null;
+    return fetch(url, { signal: controller ? controller.signal : undefined, headers: { Accept: 'application/json' } })
+      .then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })
+      .finally(function () { if (timer) clearTimeout(timer); });
+  }
+
+  function haversine(lat1, lon1, lat2, lon2) {
+    var R = 6371, toRad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * toRad, dLon = (lon2 - lon1) * toRad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  /* ------------------------------------------------------------------ icons -- */
+  var ICONS = {
+    sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.2M12 19.4v2.2M2.4 12h2.2M19.4 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>',
+    cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 0 0 .5-8.96A6 6 0 0 0 6.2 9.5 4.25 4.25 0 0 0 7 19h10.5Z"/></svg>',
+    rain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 15a4.5 4.5 0 0 0 .5-8.96A6 6 0 0 0 6.2 5.5 4.25 4.25 0 0 0 7 15h10.5Z"/><path d="M8.5 18.5 7.6 21M12.5 18.5 11.6 21M16.5 18.5 15.6 21"/></svg>',
+    wind: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5h11a3 3 0 1 0-3-3"/><path d="M3 12.5h15a3 3 0 1 1-3 3"/><path d="M3 16.5h7"/></svg>',
+    drop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5s6 6.2 6 10.2a6 6 0 0 1-12 0C6 9.7 12 3.5 12 3.5Z"/></svg>',
+    thermo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.8V5.5a2 2 0 1 0-4 0v9.3a4 4 0 1 0 4 0Z"/></svg>',
+    uv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3.6"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg>',
+    gauge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18a8 8 0 1 1 16 0"/><path d="m12 14 3.5-3.5"/></svg>',
+    external: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4.5"/></svg>'
+  };
+
+  function conditionFrom(current, isDay) {
+    if (!current) return { label: 'Sem dados', icon: 'cloud', tone: 'cloud' };
+    var rain = Number(current.rain) || 0;
+    var wind = Number(current.wind_speed_10m) || 0;
+    var temp = Number(current.temperature_2m);
+    var uv = Number(current.uv_index) || 0;
+
+    if (rain > 2.5) return { label: 'Chuva', icon: 'rain', tone: 'rain' };
+    if (rain > 0.2) return { label: 'Chuva fraca', icon: 'rain', tone: 'rain' };
+    if (wind >= 40) return { label: 'Ventania', icon: 'wind', tone: 'wind' };
+    if (temp >= 30) return { label: 'Calor intenso', icon: 'sun', tone: 'hot' };
+    if (temp <= 10) return { label: 'Frio', icon: 'moon', tone: 'cold' };
+    if (uv >= 8) return { label: 'Céu limpo', icon: isDay ? 'sun' : 'moon', tone: isDay ? 'hot' : 'cold' };
+    if (wind >= 20) return { label: 'Ventoso', icon: 'wind', tone: 'wind' };
+    return { label: isDay ? 'Céu limpo' : 'Noite limpa', icon: isDay ? 'sun' : 'moon', tone: isDay ? 'sun' : 'cold' };
+  }
+
+  function windDirection(deg) {
+    var dirs = ['N', 'NNE', 'NE', 'ENE', 'L', 'LSE', 'SE', 'SSE', 'S', 'SSO', 'SO', 'OSO', 'O', 'ONO', 'NO', 'NNO'];
+    return dirs[Math.round(((Number(deg) || 0) % 360) / 22.5) % 16];
+  }
+
+  function uvTone(uv) {
+    if (uv < 3) return { label: 'Baixo', color: '#34d399' };
+    if (uv < 6) return { label: 'Moderado', color: '#fbbf24' };
+    if (uv < 8) return { label: 'Alto', color: '#fb923c' };
+    if (uv < 11) return { label: 'Muito alto', color: '#f87171' };
+    return { label: 'Extremo', color: '#c084fc' };
+  }
+
+  function aqiTone(aqi) {
+    if (aqi <= 20) return { label: 'Boa', color: '#34d399' };
+    if (aqi <= 40) return { label: 'Razoável', color: '#a3e635' };
+    if (aqi <= 60) return { label: 'Moderada', color: '#fbbf24' };
+    if (aqi <= 80) return { label: 'Ruim', color: '#fb923c' };
+    if (aqi <= 100) return { label: 'Muito ruim', color: '#f87171' };
+    return { label: 'Péssima', color: '#c084fc' };
+  }
+
+  /* ------------------------------------------------------------ city loading -- */
+  function loadCities() {
+    if (state.cities.length) return Promise.resolve(state.cities);
+    return fetchJson(DATA_URL, 25000).then(function (json) {
+      var list = [];
+      for (var i = 0; i < json.length; i++) {
+        var entry = json[i];
+        var name = Object.keys(entry)[0];
+        var data = entry[name];
+        if (!data) continue;
+        list.push({ name: name, data: data, ibge: data.atr_ibge_codigo_cidade || '' });
+        state.index.set(normalize(name), data);
+      }
+      list.sort(function (a, b) { return a.name.localeCompare(b.name, 'pt-BR'); });
+      state.cities = list;
+      return list;
+    });
+  }
+
+  function searchCities(query, limit) {
+    var q = normalize(query);
+    if (!q) return state.cities.slice(0, limit || 8);
+    var starts = [], contains = [];
+    for (var i = 0; i < state.cities.length; i++) {
+      var city = state.cities[i];
+      var n = normalize(city.name);
+      if (n.indexOf(q) === 0) starts.push(city);
+      else if (n.indexOf(q) > -1) contains.push(city);
+      if (starts.length >= (limit || 8)) break;
+    }
+    return starts.concat(contains).slice(0, limit || 8);
+  }
+
+  function cityByName(name) {
+    if (!name) return null;
+    var direct = state.index.get(normalize(name));
+    if (direct) return { name: name, data: direct, ibge: direct.atr_ibge_codigo_cidade };
+    var found = searchCities(name, 1)[0];
+    return found || null;
+  }
+
+  /* ------------------------------------------------------------- ui: search -- */
+  function setupSearch() {
+    var input = $('#search');
+    var box = $('#suggestions');
+    var activeIndex = -1;
+
+    function close() {
+      box.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      activeIndex = -1;
+    }
+
+    function open(items) {
+      if (!items.length) {
+        box.innerHTML = '<li class="sug-empty">Nenhuma cidade encontrada.</li>';
+      } else {
+        box.innerHTML = items.map(function (city, i) {
+          return '<li role="option" data-name="' + esc(city.name) + '" aria-selected="' + (i === 0) + '">' +
+            '<span>' + esc(city.name) + '</span>' +
+            '<span class="sug-ibge">' + esc(city.ibge || '') + '</span></li>';
+        }).join('');
+      }
+      box.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      activeIndex = -1;
+    }
+
+    input.addEventListener('input', debounce(function () {
+      var items = searchCities(input.value, 8);
+      if (!input.value.trim() && document.activeElement === input) open(state.cities.slice(0, 8));
+      else open(items);
+    }, 90));
+
+    input.addEventListener('focus', function () {
+      if (!input.value.trim()) open(state.cities.slice(0, 8));
+    });
+
+    input.addEventListener('keydown', function (event) {
+      var items = $$('li[role="option"]', box);
+      if (event.key === 'Escape') { close(); input.blur(); return; }
+      if (box.hidden || !items.length) return;
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        activeIndex = event.key === 'ArrowDown'
+          ? (activeIndex + 1) % items.length
+          : (activeIndex - 1 + items.length) % items.length;
+        items.forEach(function (li, i) { li.setAttribute('aria-selected', String(i === activeIndex)); });
+        items[activeIndex].scrollIntoView({ block: 'nearest' });
+      }
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        var pick = items[activeIndex > -1 ? activeIndex : 0];
+        if (pick) selectCity(pick.getAttribute('data-name'));
+      }
+    });
+
+    box.addEventListener('click', function (event) {
+      var li = event.target.closest('li[role="option"]');
+      if (!li) return;
+      selectCity(li.getAttribute('data-name'));
+      input.value = li.getAttribute('data-name');
+      close();
+    });
+
+    document.addEventListener('click', function (event) {
+      if (!event.target.closest('.search')) close();
+    });
+
+    $('#geo').addEventListener('click', useGeolocation);
+  }
+
+  function useGeolocation() {
+    if (!navigator.geolocation) return;
+    var btn = $('#geo');
+    btn.style.opacity = '0.4';
+    navigator.geolocation.getCurrentPosition(function (position) {
+      btn.style.opacity = '';
+      var lat = position.coords.latitude, lon = position.coords.longitude;
+      var best = null, bestDistance = Infinity;
+      state.cities.forEach(function (city) {
+        var d = haversine(lat, lon, Number(city.data.atr_cidade_lat), Number(city.data.atr_cidade_lon));
+        if (d < bestDistance) { bestDistance = d; best = city; }
+      });
+      if (best) selectCity(best.name);
+    }, function () {
+      btn.style.opacity = '';
+      btn.title = 'Localização indisponível';
+    }, { timeout: 9000 });
+  }
+
+  function setupQuickChips() {
+    var wrap = $('#quick-chips');
+    wrap.innerHTML = QUICK.map(function (name) {
+      return '<button class="chip" type="button" data-city="' + esc(name) + '">' + esc(name) + '</button>';
+    }).join('');
+    wrap.addEventListener('click', function (event) {
+      var chip = event.target.closest('.chip');
+      if (chip) selectCity(chip.getAttribute('data-city'));
+    });
+  }
+
+  /* --------------------------------------------------------------- pipeline -- */
+  function selectCity(name) {
+    var city = cityByName(name);
+    if (!city) return;
+    state.current = city;
+    state.requestId++;
+    var id = state.requestId;
+
+    $('#empty').hidden = true;
+    $('#app').hidden = false;
+    $('#city-name').textContent = city.name;
+    $('#city-ibge').textContent = 'IBGE ' + (city.data.atr_ibge_codigo_cidade || '—');
+    $('#city-coords').textContent = num(city.data.atr_cidade_lat, 1) + ', ' + num(city.data.atr_cidade_lon, 1);
+    $('#city-ibge-link').href = city.data.url_ibge_cidade || '#';
+    $('#city-osm-link').href = city.data.url_openstreetmap_v1_nominatim || '#';
+    $('#raw-json').textContent = JSON.stringify(city.data, null, 2);
+
+    $$('.chip').forEach(function (chip) {
+      chip.classList.toggle('active', chip.getAttribute('data-city') === city.name);
+    });
+
+    resetCards();
+    loadAll(city, id);
+    if (history.replaceState) history.replaceState(null, '', '?city=' + encodeURIComponent(city.name));
+  }
+
+  function resetCards() {
+    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro'].forEach(function (key) {
+      var body = $('#card-' + key + ' .card-body');
+      body.setAttribute('data-state', 'loading');
+      body.innerHTML = key === 'daily'
+        ? '<div class="skeleton sk-row"></div><div class="skeleton sk-row"></div>'
+        : key === 'hourly' ? '<div class="skeleton sk-chart"></div>'
+          : '<div class="skeleton sk-line"></div><div class="skeleton sk-line"></div>';
+    });
+    $('#hero-metrics').innerHTML = '';
+    $('#temp').textContent = '--';
+    $('#condition').textContent = 'Carregando…';
+    $('#feels').textContent = 'Sensação térmica --';
+    $('#hero-updated').textContent = '';
+    $('#hero-icon').innerHTML = ICONS.cloud;
+    $('#hero-icon').setAttribute('data-tone', 'cloud');
+  }
+
+  function setCard(key, html) {
+    var body = $('#card-' + key + ' .card-body');
+    body.setAttribute('data-state', 'ok');
+    body.innerHTML = html;
+  }
+
+  function failCard(key, message) {
+    var body = $('#card-' + key + ' .card-body');
+    body.setAttribute('data-state', 'error');
+    body.textContent = message || 'Fonte indisponível no momento.';
+  }
+
+  function loadAll(city, id) {
+    var d = city.data;
+    var lat = d.atr_cidade_lat, lon = d.atr_cidade_lon;
+
+    var currentUrl = d.url_openmeteo_clima_atual;
+    var dailyUrl = d.url_openmeteo_previsao_7d;
+    var airUrl = d.url_openmeteo_qualidade_ar;
+    var sunUrl = d.url_sunrise_sunset;
+    var elevUrl = d.url_opentopodata;
+
+    fetchJson(currentUrl).then(function (json) {
+      if (id !== state.requestId) return;
+      state.elevation = json && json.elevation != null ? json.elevation : null;
+      renderHero(json, d);
+      renderMetrics(json);
+      var hourly = (json.hourly && json.hourly.precipitation_probability) || [];
+      renderHourly(hourly, json.hourly && json.hourly.time);
+    }).catch(function () { if (id === state.requestId) { failCard('hourly', 'Série horária indisponível.'); } });
+
+    fetchJson(dailyUrl).then(function (json) {
+      if (id !== state.requestId) return;
+      renderDaily(json);
+    }).catch(function () { if (id === state.requestId) failCard('daily', 'Previsão estendida indisponível.'); });
+
+    fetchJson(airUrl).then(function (json) {
+      if (id !== state.requestId) return;
+      renderAir(json);
+    }).catch(function () { if (id === state.requestId) failCard('air', 'Qualidade do ar indisponível.'); });
+
+    fetchJson(sunUrl).then(function (json) {
+      if (id !== state.requestId) return;
+      renderSun(json);
+    }).catch(function () { if (id === state.requestId) failCard('sun', 'Dados de sol indisponíveis.'); });
+
+    fetchJson(elevUrl).then(function (json) {
+      if (id !== state.requestId) return;
+      renderGeo(json, d);
+    }).catch(function () {
+      if (id !== state.requestId) return;
+      var fallbackUrl = d.url_open_elevation;
+      if (fallbackUrl) {
+        fetchJson(fallbackUrl, 12000).then(function (json) {
+          if (id !== state.requestId) return;
+          var results = (json && json.results) || [];
+          renderGeo({ results: results }, d);
+        }).catch(function () {
+          if (id !== state.requestId) return;
+          if (state.elevation != null) renderGeo({ results: [{ elevation: state.elevation }] }, d, 'Open-Meteo');
+          else failCard('geo', 'Altitude indisponível (limite da fonte).');
+        });
+      } else if (state.elevation != null) {
+        renderGeo({ results: [{ elevation: state.elevation }] }, d, 'Open-Meteo');
+      } else {
+        failCard('geo', 'Altitude indisponível (limite da fonte).');
+      }
+    });
+
+    renderHidro(d);
+    renderSources(d);
+  }
+
+  /* ------------------------------------------------------------------ hero -- */
+  function renderHero(json, d) {
+    var c = json.current || {};
+    var isDay = isDaytime(d, json.current ? json.current.time : null);
+    var cond = conditionFrom(c, isDay);
+
+    $('#hero-icon').innerHTML = ICONS[cond.icon] || ICONS.cloud;
+    $('#hero-icon').setAttribute('data-tone', cond.tone);
+    $('#temp').textContent = num(c.temperature_2m, 1);
+    $('#condition').textContent = cond.label;
+    $('#feels').textContent = 'Sensação térmica ' + num(c.apparent_temperature, 1) + ' °C';
+
+    var updated = c.time ? String(c.time).replace('T', ' ') : '';
+    $('#hero-updated').textContent = updated
+      ? 'Atualizado em ' + updated + ' (hora local da fonte · ' + TZ + ') · Open-Meteo'
+      : 'Fonte: Open-Meteo';
+  }
+
+  function isDaytime(d, currentTime) {
+    var lat = Number(d.atr_cidade_lat), lon = Number(d.atr_cidade_lon);
+    if (!currentTime) return true;
+    var now = new Date(currentTime + (currentTime.length <= 16 ? ':00' : ''));
+    if (isNaN(now.getTime())) return true;
+    var dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var minutes = (now - dayStart) / 60000;
+    var solar = 12 + (lon / 15) * -1;
+    return minutes > (solar - 6) * 60 && minutes < (solar + 6) * 60;
+  }
+
+  function renderMetrics(json) {
+    var c = json.current || {};
+    var uv = Number(c.uv_index);
+    var uvInfo = uvTone(uv);
+    var metrics = [
+      { icon: 'drop', label: 'Umidade', value: num(c.relative_humidity_2m, 0), unit: '%' },
+      { icon: 'wind', label: 'Vento', value: num(c.wind_speed_10m, 1), unit: 'km/h ' + windDirection(c.wind_direction_10m) },
+      { icon: 'rain', label: 'Chuva agora', value: num(c.rain, 1), unit: 'mm' },
+      { icon: 'uv', label: 'UV', value: num(c.uv_index, 1), unit: uvInfo.label }
+    ];
+    $('#hero-metrics').innerHTML = metrics.map(function (m) {
+      return '<div class="metric"><span>' + ICONS[m.icon] + m.label + '</span><b>' + m.value +
+        ' <small>' + esc(m.unit) + '</small></b></div>';
+    }).join('');
+  }
+
+  /* ----------------------------------------------------------------- daily -- */
+  function renderDaily(json) {
+    var daily = json.daily || {};
+    var times = daily.time || [];
+    if (!times.length) { failCard('daily', 'Previsão indisponível.'); return; }
+
+    var html = '<div class="daily">';
+    for (var i = 0; i < times.length; i++) {
+      var date = new Date(times[i] + 'T12:00:00');
+      var max = daily.temperature_2m_max ? daily.temperature_2m_max[i] : null;
+      var min = daily.temperature_2m_min ? daily.temperature_2m_min[i] : null;
+      var rain = daily.precipitation_sum ? daily.precipitation_sum[i] : null;
+      var wind = daily.wind_speed_10m_max ? daily.wind_speed_10m_max[i] : null;
+      var cond = conditionFrom({ temperature_2m: max, rain: rain, wind_speed_10m: wind, uv_index: 0 }, true);
+
+      html += '<div class="day' + (i === 0 ? ' today' : '') + '">' +
+        '<span class="day-name">' + (i === 0 ? 'Hoje' : esc(date.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''))) + '</span>' +
+        '<span class="day-date">' + esc(date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })) + '</span>' +
+        '<span class="day-ico">' + (ICONS[cond.icon] || ICONS.cloud) + '</span>' +
+        '<span class="day-temps"><b>' + num(max, 0) + '°</b><span>' + num(min, 0) + '°</span></span>' +
+        '<span class="day-rain">' + ICONS.drop + num(rain, 1) + ' mm</span>' +
+        '</div>';
+    }
+    html += '</div>';
+    setCard('daily', html);
+  }
+
+  /* ---------------------------------------------------------------- hourly -- */
+  function renderHourly(probabilities, times) {
+    if (!probabilities || !probabilities.length) { failCard('hourly', 'Série horária indisponível.'); return; }
+    var canvas = $('#rain-chart');
+    if (!canvas) {
+      setCard('hourly', '<div class="chart-wrap"><canvas id="rain-chart"></canvas>' +
+        '<div class="chart-legend"><span><i style="background:linear-gradient(180deg,#4da3ff,#7c5cff)"></i>Probabilidade de precipitação (%)</span></div></div>');
+      canvas = $('#rain-chart');
+    } else {
+      var body = $('#card-hourly .card-body');
+      body.setAttribute('data-state', 'ok');
+      if (!canvas.parentNode) body.innerHTML = '<div class="chart-wrap"><canvas id="rain-chart"></canvas>' +
+        '<div class="chart-legend"><span><i style="background:linear-gradient(180deg,#4da3ff,#7c5cff)"></i>Probabilidade de precipitação (%)</span></div></div>';
+      canvas = $('#rain-chart');
+    }
+    state.chart = { data: probabilities, times: times || [] };
+    drawChart();
+  }
+
+  function drawChart() {
+    var canvas = $('#rain-chart');
+    if (!canvas || !state.chart) return;
+    var data = state.chart.data;
+    var dpr = window.devicePixelRatio || 1;
+    var width = canvas.clientWidth || 600;
+    var height = 168;
+
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    var padTop = 12, padBottom = 22, padLeft = 26, padRight = 6;
+    var plotW = width - padLeft - padRight;
+    var plotH = height - padTop - padBottom;
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.fillStyle = 'rgba(147,162,192,0.75)';
+    ctx.font = '10px ' + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    [0, 50, 100].forEach(function (tick) {
+      var y = padTop + plotH - (tick / 100) * plotH;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, y);
+      ctx.lineTo(width - padRight, y);
+      ctx.stroke();
+      ctx.fillText(String(tick), padLeft - 6, y);
+    });
+
+    var n = data.length;
+    var slot = plotW / n;
+    var barW = Math.max(2, Math.min(14, slot * 0.62));
+    var gradient = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+    gradient.addColorStop(0, '#7c5cff');
+    gradient.addColorStop(1, '#4da3ff');
+
+    for (var i = 0; i < n; i++) {
+      var value = Math.max(0, Math.min(100, Number(data[i]) || 0));
+      var barH = (value / 100) * plotH;
+      var x = padLeft + i * slot + (slot - barW) / 2;
+      var y = padTop + plotH - barH;
+      ctx.fillStyle = gradient;
+      ctx.globalAlpha = value > 0 ? 1 : 0.25;
+      roundRect(ctx, x, y, barW, Math.max(barH, 2), Math.min(4, barW / 2));
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.fillStyle = 'rgba(107,122,153,0.9)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    var step = Math.ceil(n / 6);
+    for (var j = 0; j < n; j += step) {
+      var label = state.chart.times[j] ? String(state.chart.times[j]).slice(11, 16) : '';
+      if (label) ctx.fillText(label, padLeft + j * slot + slot / 2, padTop + plotH + 6);
+    }
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    var radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  /* ------------------------------------------------------------------- air -- */
+  function renderAir(json) {
+    var c = json.current || {};
+    var aqi = Number(c.european_aqi);
+    var tone = aqiTone(aqi);
+    var pollutants = [
+      { label: 'PM2,5', value: c.pm2_5, unit: 'µg/m³' },
+      { label: 'PM10', value: c.pm10, unit: 'µg/m³' },
+      { label: 'O₃', value: c.ozone, unit: 'µg/m³' },
+      { label: 'NO₂', value: c.nitrogen_dioxide, unit: 'µg/m³' },
+      { label: 'CO', value: c.carbon_monoxide, unit: 'µg/m³' }
+    ];
+
+    setCard('air',
+      '<div class="aqi">' +
+        '<div class="aqi-num" style="background:' + tone.color + '">' + (isNaN(aqi) ? '--' : Math.round(aqi)) + '</div>' +
+        '<div class="aqi-meta"><strong>Índice europeu: ' + tone.label + '</strong>' +
+        '<span>European AQI · ' + (c.time ? esc(String(c.time).replace('T', ' ')) : 'agora') + '</span></div>' +
+      '</div>' +
+      '<div class="pollutants">' + pollutants.map(function (p) {
+        return '<div class="pollutant"><span>' + p.label + '</span><b>' + num(p.value, 1) +
+          ' <small>' + p.unit + '</small></b></div>';
+      }).join('') + '</div>');
+  }
+
+  /* ------------------------------------------------------------------- sun -- */
+  function renderSun(json) {
+    var results = json.results || {};
+    var sunrise = results.sunrise ? new Date(results.sunrise) : null;
+    var sunset = results.sunset ? new Date(results.sunset) : null;
+    var dayLength = (sunrise && sunset && !isNaN(sunrise) && !isNaN(sunset))
+      ? (sunset - sunrise) / 3600000 : null;
+
+    var progress = 0;
+    var caption = '—';
+    if (sunrise && sunset && !isNaN(sunrise) && !isNaN(sunset)) {
+      var now = Date.now();
+      progress = Math.max(0, Math.min(100, ((now - sunrise) / (sunset - sunrise)) * 100));
+      var hours = Math.floor(dayLength);
+      var minutes = Math.round((dayLength - hours) * 60);
+      caption = 'Duração do dia: ' + hours + 'h' + String(minutes).padStart(2, '0') +
+        ' · ' + (progress <= 0 ? 'antes do nascer do sol' : progress >= 100 ? 'após o pôr do sol' : 'sol a ' + Math.round(progress) + '% do percurso');
+    }
+
+    setCard('sun',
+      '<div class="sun-times">' +
+        '<div class="sun-time"><span>Nascer do sol</span><b>' + (sunrise && !isNaN(sunrise) ? esc(sunrise.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })) : '--') + '</b></div>' +
+        '<div class="sun-time" style="text-align:right"><span>Pôr do sol</span><b>' + (sunset && !isNaN(sunset) ? esc(sunset.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })) : '--') + '</b></div>' +
+      '</div>' +
+      '<div class="sun-track"><i style="width:' + progress.toFixed(1) + '%"></i></div>' +
+      '<p class="sun-caption">' + esc(caption) + '</p>');
+  }
+
+  /* ------------------------------------------------------------------- geo -- */
+  function renderGeo(json, d, source) {
+    var results = json.results || [];
+    var elevation = results.length ? results[0].elevation : null;
+    var label = source ? ' (' + source + ')' : ' (SRTM 90m)';
+    $('#card-geo .card-src').textContent = source ? source.toLowerCase() : 'opentopodata';
+    var rows = [
+      { label: 'Altitude' + label, value: num(elevation, 0) + ' m' },
+      { label: 'Latitude', value: num(d.atr_cidade_lat, 1) },
+      { label: 'Longitude', value: num(d.atr_cidade_lon, 1) },
+      { label: 'Código IBGE', value: esc(d.atr_ibge_codigo_cidade || '—') }
+    ];
+    setCard('geo', '<div class="geo-rows">' + rows.map(function (r) {
+      return '<div class="geo-row"><span>' + r.label + '</span><b>' + r.value + '</b></div>';
+    }).join('') + '</div>');
+  }
+
+  /* ----------------------------------------------------------------- hidro -- */
+  function renderHidro(d) {
+    var rows = [
+      { label: 'Cotas ANA', url: d.url_clima_rs_v1_ana_cotas, name: 'Nível dos rios' },
+      { label: 'Previsão SIMAGRO', url: d.url_clima_rs_v1_simagro_forecast, name: 'Forecast agrícola' },
+      { label: 'Estações ANA', url: d.url_ana_hidro, name: 'HidroWeb' }
+    ].filter(function (r) { return !!r.url; });
+
+    if (!rows.length) { failCard('hidro', 'Sem dados hidrológicos.'); return; }
+    setCard('hidro', '<div class="link-list">' + rows.map(function (r) {
+      return '<a class="link-row" href="' + esc(r.url) + '" target="_blank" rel="noopener">' +
+        ICONS.external + '<span class="lr-name">' + esc(r.name) + '</span><span class="lr-go">abrir</span></a>';
+    }).join('') + '</div>');
+  }
+
+  /* --------------------------------------------------------------- sources -- */
+  var SOURCE_GROUPS = [
+    { title: 'Clima RS · SIMAGRO · ANA', keys: ['url_clima_rs_v1_ana_cotas', 'url_simagro_current', 'url_clima_rs_v1_simagro_forecast', 'url_simagro_forecast_detailed', 'url_ana_hidro'] },
+    { title: 'Open-Meteo', keys: ['url_openmeteo_clima_atual', 'url_openmeteo_previsao_7d', 'url_openmeteo_qualidade_ar', 'url_openmeteo_radiacao', 'url_openmeteo_solo', 'url_openmeteo_agro', 'url_openmeteo_solar', 'url_openmeteo_marine'] },
+    { title: 'IBGE', keys: ['url_ibge_cidade', 'url_ibge_bdg', 'url_ibge_loc', 'url_ibge_bng'] },
+    { title: 'OpenStreetMap · Overpass', keys: ['url_openstreetmap_v1_nominatim', 'url_overpass_hospitais_10km', 'url_overpass_farmacias_10km', 'url_overpass_trafego', 'url_overpass_lixo'] },
+    { title: 'Alertas & riscos', keys: ['url_cptec_inpe_queimadas', 'url_nasa_eonet', 'url_reliefweb', 'url_global_flood_db', 'url_usgs_terremotos_300km'] },
+    { title: 'Território & biodiversidade', keys: ['url_opentopodata', 'url_open_elevation', 'url_gbif_biodiversidade', 'url_inaturalist', 'url_obis_marinha'] },
+    { title: 'Ambiente & sol', keys: ['url_purpleair', 'url_noise_omi', 'url_sunrise_sunset'] }
+  ];
+
+  var SOURCE_LABELS = {
+    url_clima_rs_v1_ana_cotas: 'Cotas de rios (ANA)',
+    url_simagro_current: 'SIMAGRO — atual',
+    url_clima_rs_v1_simagro_forecast: 'SIMAGRO — previsão',
+    url_simagro_forecast_detailed: 'SIMAGRO — previsão detalhada',
+    url_ana_hidro: 'HidroWeb — estações',
+    url_openmeteo_clima_atual: 'Clima atual',
+    url_openmeteo_previsao_7d: 'Previsão 7 dias',
+    url_openmeteo_qualidade_ar: 'Qualidade do ar',
+    url_openmeteo_radiacao: 'Radiação solar',
+    url_openmeteo_solo: 'Solo & umidade',
+    url_openmeteo_agro: 'Agro (ET0)',
+    url_openmeteo_solar: 'Irradiância solar',
+    url_openmeteo_marine: 'Mar & ondas',
+    url_ibge_cidade: 'Perfil do município',
+    url_ibge_bdg: 'Banco de dados geográfico',
+    url_ibge_loc: 'Localidades',
+    url_ibge_bng: 'Nomes geográficos',
+    url_openstreetmap_v1_nominatim: 'Nominatim',
+    url_overpass_hospitais_10km: 'Hospitais (10 km)',
+    url_overpass_farmacias_10km: 'Farmacias (10 km)',
+    url_overpass_trafego: 'Trânsito (5 km)',
+    url_overpass_lixo: 'Coleta seletiva (10 km)',
+    url_cptec_inpe_queimadas: 'Focos de queimada (INPE)',
+    url_nasa_eonet: 'Eventos naturais (NASA)',
+    url_reliefweb: 'Desastres (ReliefWeb)',
+    url_global_flood_db: 'Inundações (Global Flood)',
+    url_usgs_terremotos_300km: 'Terremotos (USGS, 300 km)',
+    url_opentopodata: 'Altitude (SRTM)',
+    url_open_elevation: 'Elevação',
+    url_gbif_biodiversidade: 'Biodiversidade (GBIF)',
+    url_inaturalist: 'Observações (iNaturalist)',
+    url_obis_marinha: 'Ocorrências marinhas (OBIS)',
+    url_purpleair: 'Sensores PM2,5 (PurpleAir)',
+    url_noise_omi: 'Ruído (Noise OMI)',
+    url_sunrise_sunset: 'Nascer/pôr do sol'
+  };
+
+  function renderSources(d) {
+    var html = SOURCE_GROUPS.map(function (group) {
+      var rows = group.keys.filter(function (key) { return !!d[key]; }).map(function (key) {
+        return '<a class="link-row" href="' + esc(d[key]) + '" target="_blank" rel="noopener">' +
+          ICONS.external +
+          '<span class="lr-name">' + esc(SOURCE_LABELS[key] || key) + '</span>' +
+          '<span class="lr-go">JSON</span></a>';
+      }).join('');
+      if (!rows) return '';
+      return '<div class="source-group"><h3>' + esc(group.title) + '</h3><div class="link-list">' + rows + '</div></div>';
+    }).join('');
+    $('#sources-grid').innerHTML = html;
+  }
+
+  /* ------------------------------------------------------------------ boot -- */
+  function boot() {
+    setupQuickChips();
+    setupSearch();
+
+    $('#refresh').addEventListener('click', function () {
+      if (state.current) selectCity(state.current.name);
+    });
+
+    $('#toggle-raw').addEventListener('click', function () {
+      var panel = $('#raw-panel');
+      var pressed = this.getAttribute('aria-pressed') === 'true';
+      this.setAttribute('aria-pressed', String(!pressed));
+      panel.hidden = pressed;
+      if (!pressed) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    $('#copy-raw').addEventListener('click', function () {
+      var text = $('#raw-json').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () {
+        this.textContent = 'Copiado';
+        var self = this;
+        setTimeout(function () { self.textContent = 'Copiar'; }, 1600);
+      }.bind(this));
+    });
+
+    var resize = debounce(function () { drawChart(); }, 140);
+    window.addEventListener('resize', resize);
+
+    loadCities().then(function () {
+      var params = new URLSearchParams(window.location.search);
+      var requested = params.get('city');
+      if (requested) {
+        var match = cityByName(requested);
+        if (match) { selectCity(match.name); return; }
+      }
+      var hash = normalize(window.location.hash.replace('#', ''));
+      if (hash) {
+        var byHash = cityByName(hash);
+        if (byHash) { selectCity(byHash.name); return; }
+      }
+    }).catch(function (error) {
+      console.error('Falha ao carregar municípios:', error);
+      $('#empty').hidden = false;
+      var card = $('.empty-card p');
+      if (card) card.innerHTML = 'Não foi possível carregar a base de municípios. Verifique a conexão e recarregue a página.';
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
