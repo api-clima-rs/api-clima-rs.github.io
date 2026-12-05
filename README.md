@@ -4,8 +4,6 @@
 
 API de leitura para agregacao de outras apis publicas com dados abertos, foco em clima.
 
-## 🚀 [Acessar o aplicativo](https://api-clima-rs.github.io/pages/index.html)
-
 **Aplicativo online:** <https://api-clima-rs.github.io/pages/index.html>
 
 Aplicativo climático (front end) para os **496 municípios do Rio Grande do Sul**, construído
