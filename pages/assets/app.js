@@ -595,31 +595,53 @@
   }
 
   /* ------------------------------------------------------------------- sun -- */
+  function sunTime(value) {
+    if (!value) return '--';
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return '--';
+    return esc(d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TZ }));
+  }
+
   function renderSun(json) {
     var results = json.results || {};
     var sunrise = results.sunrise ? new Date(results.sunrise) : null;
     var sunset = results.sunset ? new Date(results.sunset) : null;
-    var dayLength = (sunrise && sunset && !isNaN(sunrise) && !isNaN(sunset))
-      ? (sunset - sunrise) / 3600000 : null;
+    var noon = results.solar_noon ? new Date(results.solar_noon) : null;
+    var valid = sunrise && sunset && !isNaN(sunrise) && !isNaN(sunset);
+
+    var dayLength = valid ? (sunset - sunrise) / 3600000
+      : (results.day_length ? results.day_length / 3600 : null);
 
     var progress = 0;
     var caption = '—';
-    if (sunrise && sunset && !isNaN(sunrise) && !isNaN(sunset)) {
+    if (valid) {
       var now = Date.now();
       progress = Math.max(0, Math.min(100, ((now - sunrise) / (sunset - sunrise)) * 100));
       var hours = Math.floor(dayLength);
       var minutes = Math.round((dayLength - hours) * 60);
-      caption = 'Duração do dia: ' + hours + 'h' + String(minutes).padStart(2, '0') +
-        ' · ' + (progress <= 0 ? 'antes do nascer do sol' : progress >= 100 ? 'após o pôr do sol' : 'sol a ' + Math.round(progress) + '% do percurso');
+      caption = hours + 'h' + String(minutes).padStart(2, '0') + ' de luz · ' +
+        (progress <= 0 ? 'antes do nascer do sol' : progress >= 100 ? 'após o pôr do sol' : 'sol a ' + Math.round(progress) + '% do percurso');
     }
 
-    setCard('sun',
+    var twilight = [
+      { label: 'Crepúsculo civil', begin: results.civil_twilight_begin, end: results.civil_twilight_end },
+      { label: ' Náutico', begin: results.nautical_twilight_begin, end: results.nautical_twilight_end },
+      { label: 'Astronômico', begin: results.astronomical_twilight_begin, end: results.astronomical_twilight_end }
+    ].filter(function (t) { return t.begin || t.end; });
+
+    var html =
       '<div class="sun-times">' +
-        '<div class="sun-time"><span>Nascer do sol</span><b>' + (sunrise && !isNaN(sunrise) ? esc(sunrise.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })) : '--') + '</b></div>' +
-        '<div class="sun-time" style="text-align:right"><span>Pôr do sol</span><b>' + (sunset && !isNaN(sunset) ? esc(sunset.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })) : '--') + '</b></div>' +
+        '<div class="sun-time"><span>Nascer do sol</span><b>' + sunTime(results.sunrise) + '</b></div>' +
+        '<div class="sun-time" style="text-align:center"><span>Meio-dia solar</span><b>' + sunTime(results.solar_noon) + '</b></div>' +
+        '<div class="sun-time" style="text-align:right"><span>Pôr do sol</span><b>' + sunTime(results.sunset) + '</b></div>' +
       '</div>' +
       '<div class="sun-track"><i style="width:' + progress.toFixed(1) + '%"></i></div>' +
-      '<p class="sun-caption">' + esc(caption) + '</p>');
+      '<p class="sun-caption">' + esc(caption) + '</p>' +
+      (twilight.length ? '<div class="sun-twilight">' + twilight.map(function (t) {
+        return '<div class="sun-twi"><span>' + esc(t.label.trim()) + '</span><b>' + sunTime(t.begin) + ' – ' + sunTime(t.end) + '</b></div>';
+      }).join('') + '</div>' : '');
+
+    setCard('sun', html);
   }
 
   /* ------------------------------------------------------------------- geo -- */
