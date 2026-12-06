@@ -62,6 +62,24 @@
       .finally(function () { if (timer) clearTimeout(timer); });
   }
 
+  // Algumas fontes (ex.: clima.rs) bloqueiam CORS no navegador. Tenta direto e,
+  // em caso de falha, através de proxies públicos de CORS (em cadeia).
+  function fetchJsonSmart(url, timeoutMs) {
+    var enc = encodeURIComponent(url);
+    var candidates = [
+      url,
+      'https://api.allorigins.win/raw?url=' + enc,
+      'https://api.allorigins.win/raw?url=' + enc,
+      'https://api.codetabs.com/v1/proxy?quest=' + enc,
+      'https://corsproxy.io/?' + enc
+    ];
+    function attempt(i) {
+      if (i >= candidates.length) return Promise.reject(new Error('Todas as fontes falharam'));
+      return fetchJson(candidates[i], timeoutMs).catch(function () { return attempt(i + 1); });
+    }
+    return attempt(0);
+  }
+
   function haversine(lat1, lon1, lat2, lon2) {
     var R = 6371, toRad = Math.PI / 180;
     var dLat = (lat2 - lat1) * toRad, dLon = (lon2 - lon1) * toRad;
@@ -626,7 +644,7 @@
     var url = d.url_clima_rs_v1_ana_cotas;
     if (!url) { failCard('hidro', 'Sem dados hidrológicos.'); return; }
 
-    fetchJson(url).then(function (json) {
+    fetchJsonSmart(url).then(function (json) {
       if (id != null && id !== state.requestId) return;
       var stations = Array.isArray(json) ? json : (json && json.estacoes) || [];
       if (!stations.length) { failCard('hidro', 'Nenhuma estação de nível próxima.'); return; }
