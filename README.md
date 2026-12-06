@@ -115,11 +115,21 @@ Exemplo Response:
 ```text
 api/controller/cities/v1/ct.js   controlador (cache + getDataTo/ClimaRS)
 api/repository/data/cities.json  base dos 496 municípios do RS
-pages/index.html                 aplicativo climático
+pages/index.html                 aplicativo climático (PWA instalável)
 pages/raw.html                   saída JSON pura
+pages/manifest.webmanifest       manifesto PWA
+pages/sw.js                      service worker (cache offline do app shell)
 pages/assets/app.css             folha de estilos
 pages/assets/app.js              lógica do aplicativo
+pages/assets/icon-192.png        ícone do app (192px)
+pages/assets/icon-512.png        ícone do app (512px)
 ```
+
+## Instalação como app (PWA)
+
+Abra <https://api-clima-rs.github.io/pages/index.html> no Chrome/Edge e clique em **Instalar app**
+(ou use o menu do navegador → *Instalar Clima RS*). O aplicativo passa a abrir em janela própria e
+funciona offline para a interface, cacheando o app shell via service worker.
 
 ## Desenvolvimento local
 

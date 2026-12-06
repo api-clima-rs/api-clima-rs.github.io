@@ -6,6 +6,13 @@
   <title>Clima RS · Agregador de APIs climáticas de acesso aberto</title>
   <meta name="description" content="Aplicativo climático do Rio Grande do Sul construído sobre um agregador de APIs públicas de dados abertos: Open-Meteo, Clima RS, SIMAGRO, ANA, IBGE, INPE, NASA, USGS, OpenStreetMap e mais.">
   <meta name="theme-color" content="#070b14">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Clima RS">
+  <meta name="mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="assets/app.css">
   <!-- Google tag (gtag.js) -->
@@ -47,6 +54,11 @@
       </button>
       <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
     </div>
+
+    <button id="install" class="install-btn" type="button" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+      Instalar app
+    </button>
   </header>
 
   <main>

@@ -750,9 +750,42 @@
   }
 
   /* ------------------------------------------------------------------ boot -- */
+  function setupPwa() {
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      });
+    }
+
+    var installBtn = $('#install');
+    if (!installBtn) return;
+    var deferred = null;
+
+    window.addEventListener('beforeinstallprompt', function (event) {
+      event.preventDefault();
+      deferred = event;
+      installBtn.hidden = false;
+    });
+
+    installBtn.addEventListener('click', function () {
+      if (!deferred) return;
+      deferred.prompt();
+      deferred.userChoice.then(function () {
+        deferred = null;
+        installBtn.hidden = true;
+      });
+    });
+
+    window.addEventListener('appinstalled', function () {
+      installBtn.hidden = true;
+      deferred = null;
+    });
+  }
+
   function boot() {
     setupQuickChips();
     setupSearch();
+    setupPwa();
 
     $('#refresh').addEventListener('click', function () {
       if (state.current) selectCity(state.current.name);

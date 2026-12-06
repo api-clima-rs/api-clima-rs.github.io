@@ -1,0 +1,42 @@
+{
+  "name": "Clima RS · Agregador de APIs climáticas",
+  "short_name": "Clima RS",
+  "description": "Aplicativo climático do Rio Grande do Sul com dados abertos: tempo, previsão, qualidade do ar, níveis de rios e mar.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "categories": ["weather", "utilities", "navigation"],
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Porto Alegre",
+      "short_name": "Porto Alegre",
+      "url": "./index.html?city=Porto%20Alegre",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
