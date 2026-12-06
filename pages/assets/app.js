@@ -292,7 +292,7 @@
   }
 
   function resetCards() {
-    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine'].forEach(function (key) {
+    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro'].forEach(function (key) {
       var body = $('#card-' + key + ' .card-body');
       body.setAttribute('data-state', 'loading');
       body.innerHTML = key === 'daily'
@@ -381,6 +381,10 @@
 
     renderHidro(d, id);
     renderMarine(d, id);
+    renderRadiation(d, id);
+    renderSoil(d, id);
+    renderSolar(d, id);
+    renderAgro(d, id);
     renderSources(d);
   }
 
@@ -684,6 +688,106 @@
       if (id != null && id !== state.requestId) return;
       failCard('marine', 'Sem dados de mar (cidade sem orla ou fonte indisponível).');
     });
+  }
+
+  /* ------------------------------------------------------------- radiation -- */
+  function renderRadiation(d, id) {
+    var url = d.url_openmeteo_radiacao;
+    if (!url) { failCard('radiation', 'Radiação indisponível.'); return; }
+    fetchJson(url).then(function (json) {
+      if (id != null && id !== state.requestId) return;
+      var c = (json && json.current) || {};
+      var hourly = (json.hourly && json.hourly.global_tilted_irradiance) || [];
+      var peak = hourly.length ? Math.max.apply(null, hourly.map(Number)) : null;
+      var when = c.time ? esc(String(c.time).replace('T', ' ')) : '';
+      setCard('radiation',
+        '<div class="metric-grid">' +
+          metricCell('GHI', num(c.shortwave_radiation, 0), 'W/m²') +
+          metricCell('Direta', num(c.direct_radiation, 0), 'W/m²') +
+          metricCell('Pico GTI', peak != null ? num(peak, 0) : '--', 'W/m²') +
+        '</div>' +
+        (when ? '<p class="card-note">Atualizado ' + when + '</p>' : ''));
+    }).catch(function () {
+      if (id != null && id !== state.requestId) return;
+      failCard('radiation', 'Radiação solar indisponível.');
+    });
+  }
+
+  /* ------------------------------------------------------------------ soil -- */
+  function renderSoil(d, id) {
+    var url = d.url_openmeteo_solo;
+    if (!url) { failCard('soil', 'Dados de solo indisponíveis.'); return; }
+    fetchJson(url).then(function (json) {
+      if (id != null && id !== state.requestId) return;
+      var c = (json && json.current) || {};
+      var temp = c.soil_temperature_0cm;
+      var moist = c.soil_moisture_0_1cm;
+      if (temp == null && moist == null) { failCard('soil', 'Dados de solo indisponíveis.'); return; }
+      var pct = moist != null ? num(moist * 100, 1) : null;
+      var when = c.time ? esc(String(c.time).replace('T', ' ')) : '';
+      setCard('soil',
+        '<div class="metric-grid">' +
+          metricCell('Temp. solo', num(temp, 1), '°C') +
+          metricCell('Umidade', pct != null ? pct : '--', '%') +
+        '</div>' +
+        (when ? '<p class="card-note">Atualizado ' + when + '</p>' : ''));
+    }).catch(function () {
+      if (id != null && id !== state.requestId) return;
+      failCard('soil', 'Dados de solo indisponíveis.');
+    });
+  }
+
+  /* ----------------------------------------------------------------- solar -- */
+  function renderSolar(d, id) {
+    var url = d.url_openmeteo_solar;
+    if (!url) { failCard('solar', 'Irradiância indisponível.'); return; }
+    fetchJson(url).then(function (json) {
+      if (id != null && id !== state.requestId) return;
+      var hourly = (json.hourly && json.hourly.global_tilted_irradiance) || [];
+      var times = (json.hourly && json.hourly.time) || [];
+      if (!hourly.length) { failCard('solar', 'Irradiância indisponível.'); return; }
+      var nums = hourly.map(Number);
+      var peak = Math.max.apply(null, nums);
+      var mean = nums.reduce(function (a, b) { return a + b; }, 0) / nums.length;
+      var peakIdx = nums.indexOf(peak);
+      var peakTime = times[peakIdx] ? esc(String(times[peakIdx]).slice(11, 16)) : '';
+      setCard('solar',
+        '<div class="metric-grid">' +
+          metricCell('Pico', num(peak, 0), 'W/m²' + (peakTime ? ' · ' + peakTime : '')) +
+          metricCell('Média', num(mean, 0), 'W/m²') +
+        '</div>');
+    }).catch(function () {
+      if (id != null && id !== state.requestId) return;
+      failCard('solar', 'Irradiância solar indisponível.');
+    });
+  }
+
+  /* ------------------------------------------------------------------ agro -- */
+  function renderAgro(d, id) {
+    var url = d.url_openmeteo_agro;
+    if (!url) { failCard('agro', 'ET0 indisponível.'); return; }
+    fetchJson(url).then(function (json) {
+      if (id != null && id !== state.requestId) return;
+      var daily = (json && json.daily) || {};
+      var times = daily.time || [];
+      var et0 = daily.et0_fao_evapotranspiration || [];
+      if (!times.length) { failCard('agro', 'ET0 indisponível.'); return; }
+      var total = et0.reduce(function (a, b) { return a + (Number(b) || 0); }, 0);
+      var html = '<div class="agro-total"><span>ET0 acumulada · 7 dias</span><b>' + num(total, 1) + ' <small>mm</small></b></div>' +
+        '<div class="agro-list">' + times.map(function (t, i) {
+          var date = new Date(t + 'T12:00:00');
+          var label = i === 0 ? 'Hoje' : esc(date.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''));
+          return '<div class="agro-row"><span>' + label + '</span><b>' + num(et0[i], 1) + ' <small>mm</small></b></div>';
+        }).join('') + '</div>';
+      setCard('agro', html);
+    }).catch(function () {
+      if (id != null && id !== state.requestId) return;
+      failCard('agro', 'Evapotranspiração indisponível.');
+    });
+  }
+
+  function metricCell(label, value, unit) {
+    return '<div class="metric-cell"><span>' + esc(label) + '</span><b>' + value + ' <small>' + esc(unit) + '</small></b></div>';
   }
 
   /* --------------------------------------------------------------- sources -- */
