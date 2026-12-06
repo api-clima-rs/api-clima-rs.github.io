@@ -292,13 +292,14 @@
   }
 
   function resetCards() {
-    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro'].forEach(function (key) {
+    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine'].forEach(function (key) {
       var body = $('#card-' + key + ' .card-body');
       body.setAttribute('data-state', 'loading');
       body.innerHTML = key === 'daily'
         ? '<div class="skeleton sk-row"></div><div class="skeleton sk-row"></div>'
         : key === 'hourly' ? '<div class="skeleton sk-chart"></div>'
-          : '<div class="skeleton sk-line"></div><div class="skeleton sk-line"></div>';
+          : (key === 'hidro' ? '<div class="skeleton sk-row"></div><div class="skeleton sk-row"></div>'
+            : '<div class="skeleton sk-line"></div><div class="skeleton sk-line"></div>');
     });
     $('#hero-metrics').innerHTML = '';
     $('#temp').textContent = '--';
@@ -378,7 +379,8 @@
       }
     });
 
-    renderHidro(d);
+    renderHidro(d, id);
+    renderMarine(d, id);
     renderSources(d);
   }
 
@@ -616,18 +618,72 @@
   }
 
   /* ----------------------------------------------------------------- hidro -- */
-  function renderHidro(d) {
-    var rows = [
-      { label: 'Cotas ANA', url: d.url_clima_rs_v1_ana_cotas, name: 'Nível dos rios' },
-      { label: 'Previsão SIMAGRO', url: d.url_clima_rs_v1_simagro_forecast, name: 'Forecast agrícola' },
-      { label: 'Estações ANA', url: d.url_ana_hidro, name: 'HidroWeb' }
-    ].filter(function (r) { return !!r.url; });
+  function renderHidro(d, id) {
+    var url = d.url_clima_rs_v1_ana_cotas;
+    if (!url) { failCard('hidro', 'Sem dados hidrológicos.'); return; }
 
-    if (!rows.length) { failCard('hidro', 'Sem dados hidrológicos.'); return; }
-    setCard('hidro', '<div class="link-list">' + rows.map(function (r) {
-      return '<a class="link-row" href="' + esc(r.url) + '" target="_blank" rel="noopener">' +
-        ICONS.external + '<span class="lr-name">' + esc(r.name) + '</span><span class="lr-go">abrir</span></a>';
-    }).join('') + '</div>');
+    fetchJson(url).then(function (json) {
+      if (id != null && id !== state.requestId) return;
+      var stations = Array.isArray(json) ? json : (json && json.estacoes) || [];
+      if (!stations.length) { failCard('hidro', 'Nenhuma estação de nível próxima.'); return; }
+
+      var html = '<div class="hydro-list">' + stations.map(function (s) {
+        var level = s.nivelMetros != null ? num(s.nivelMetros, 2) : (s.nivelCm != null ? num(Number(s.nivelCm) / 100, 2) : '--');
+        var statusColor = s.statusColor || '#93a2c0';
+        var statusLabel = s.statusLabel || s.status || '—';
+        var trend = s.taxaMudanca ? esc(s.taxaMudanca) : '';
+        var when = s.dataHoraShort ? esc(s.dataHoraShort) : '';
+        return '<div class="hydro-row">' +
+          '<div class="hydro-top">' +
+            '<span class="hydro-rio">' + esc(s.rio || s.nomeEstacao || 'Estação') + '</span>' +
+            '<span class="hydro-status" style="color:' + statusColor + ';border-color:' + statusColor + '55;background:' + statusColor + '1a">' + esc(statusLabel) + '</span>' +
+          '</div>' +
+          '<div class="hydro-mid">' +
+            '<span class="hydro-est">' + esc(s.nomeEstacao || '') + (s.codigoEstacao ? ' · ' + esc(s.codigoEstacao) : '') + '</span>' +
+            '<b class="hydro-level">' + level + ' <small>m</small></b>' +
+          '</div>' +
+          (trend || when ? '<div class="hydro-foot">' + (trend ? '<span>' + trend + '</span>' : '') + (when ? '<span class="hydro-when">' + when + '</span>' : '') + '</div>' : '') +
+        '</div>';
+      }).join('') + '</div>';
+
+      setCard('hidro', html);
+    }).catch(function () {
+      if (id != null && id !== state.requestId) return;
+      failCard('hidro', 'Níveis de rios indisponíveis no momento.');
+    });
+  }
+
+  /* ---------------------------------------------------------------- marine -- */
+  function renderMarine(d, id) {
+    var url = d.url_openmeteo_marine;
+    if (!url) { failCard('marine', 'Cidade sem orla marítima.'); return; }
+
+    fetchJson(url).then(function (json) {
+      if (id != null && id !== state.requestId) return;
+      var c = (json && json.current) || {};
+      var wave = c.wave_height;
+      if (wave == null) { failCard('marine', 'Mar indisponível para esta cidade.'); return; }
+
+      var period = c.wave_period != null ? num(c.wave_period, 1) : null;
+      var dir = c.wave_direction != null ? num(c.wave_direction, 0) + '°' : null;
+      var when = c.time ? esc(String(c.time).replace('T', ' ')) : '';
+
+      setCard('marine',
+        '<div class="marine">' +
+          '<div class="marine-main">' +
+            '<span class="marine-wave">' + ICONS.drop + '</span>' +
+            '<div class="marine-num"><b>' + num(wave, 2) + '</b><small>m</small></div>' +
+            '<div class="marine-cap">Altura de onda' + (when ? ' · ' + when : '') + '</div>' +
+          '</div>' +
+          '<div class="marine-metrics">' +
+            (period != null ? '<div><span>Período</span><b>' + period + ' <small>s</small></b></div>' : '') +
+            (dir != null ? '<div><span>Direção</span><b>' + dir + '</b></div>' : '') +
+          '</div>' +
+        '</div>');
+    }).catch(function () {
+      if (id != null && id !== state.requestId) return;
+      failCard('marine', 'Sem dados de mar (cidade sem orla ou fonte indisponível).');
+    });
   }
 
   /* --------------------------------------------------------------- sources -- */

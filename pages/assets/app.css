@@ -546,6 +546,66 @@ canvas#rain-chart { width: 100%; height: 168px; display: block; }
 .geo-row span { color: var(--muted); font-size: 0.82rem; }
 .geo-row b { font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 
+/* ----------------------------------------------------------------- hidro -- */
+.hydro-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.hydro-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--stroke);
+}
+.hydro-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hydro-rio { font-size: 0.86rem; font-weight: 600; letter-spacing: 0.01em; }
+.hydro-status {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.hydro-mid { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.hydro-est { color: var(--muted-2); font-size: 0.74rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hydro-level { font-size: 1.18rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hydro-level small { font-size: 0.66em; color: var(--muted); font-weight: 400; }
+.hydro-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 0.7rem; }
+.hydro-when { color: var(--muted-2); white-space: nowrap; }
+
+/* ---------------------------------------------------------------- marine -- */
+.marine { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.marine-main { display: flex; align-items: center; gap: 14px; }
+.marine-wave {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 auto;
+  border-radius: 16px;
+  color: #06121f;
+  background: linear-gradient(140deg, var(--accent-3), var(--accent));
+}
+.marine-wave svg { width: 26px; height: 26px; }
+.marine-num { display: flex; align-items: baseline; gap: 4px; font-variant-numeric: tabular-nums; }
+.marine-num b { font-size: 2rem; font-weight: 600; letter-spacing: -0.02em; }
+.marine-num small { font-size: 0.9rem; color: var(--muted); }
+.marine-cap { color: var(--muted-2); font-size: 0.72rem; }
+.marine-metrics { display: flex; gap: 10px; flex-wrap: wrap; }
+.marine-metrics div {
+  min-width: 92px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid var(--stroke);
+}
+.marine-metrics span { display: block; font-size: 0.62rem; color: var(--muted-2); text-transform: uppercase; letter-spacing: 0.08em; }
+.marine-metrics b { font-size: 0.98rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.marine-metrics b small { font-size: 0.68em; color: var(--muted); font-weight: 400; }
+
 /* ----------------------------------------------------------------- links -- */
 .link-list { display: flex; flex-direction: column; gap: 7px; }
 .link-row {
