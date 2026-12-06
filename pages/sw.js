@@ -4,7 +4,7 @@
  * ========================================================================== */
 'use strict';
 
-var CACHE = 'clima-rs-v6';
+var CACHE = 'clima-rs-v7';
 var SHELL = [
   './',
   './index.html',
