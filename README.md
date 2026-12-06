@@ -131,6 +131,22 @@ Abra <https://api-clima-rs.github.io/pages/index.html> no Chrome/Edge e clique e
 (ou use o menu do navegador → *Instalar Clima RS*). O aplicativo passa a abrir em janela própria e
 funciona offline para a interface, cacheando o app shell via service worker.
 
+## Limitação de CORS (natureza estática)
+
+O aplicativo é **100% estático** (GitHub Pages), sem servidor próprio. Por isso, algumas fontes
+de dados não respondem diretamente ao navegador:
+
+- O WAF do **clima.rs.gov.br** aplica uma **allowlist de origens**: só libera requisições cujo
+  `Origin` pertença ao domínio do próprio app (front/back deles). Qualquer origem de terceiro
+  (como `api-clima-rs.github.io`) recebe `403`, sem o header `Access-Control-Allow-Origin`.
+- Como o navegador sempre envia `Origin` em requisições cross-origin, o card de níveis de rios
+  não consegue ler o JSON diretamente.
+- Contorno aplicado: o card tenta a origem direta e, se falhar, usa **proxies CORS públicos**
+  em cadeia (allorigins, codetabs, corsproxy) para obter os dados.
+
+Observação: por ser estático, o app depende de serviços de terceiros (proxies) para fontes sem
+CORS liberado, o que pode introduzir latência ou indisponibilidade ocasional.
+
 ## Desenvolvimento local
 
 ```bash
