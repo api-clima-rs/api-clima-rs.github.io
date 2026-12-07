@@ -16,9 +16,16 @@ inteiramente sobre o agregador de APIs abertas — **nenhuma chave de API é nec
 - CLIMA-RS
 - SIMAGRO
 - ANA
+- INMET
+- DEFESA-CIVIL-RS
+- RADARMETEOROLOGICO
 - IBGE
 - OVERPASS
 - OPENMETEO
+- MET-NORWAY
+- NASA-POWER
+- 7TIMER
+- WTTR.IN
 - OPENSTREETMAP
 - OPENTOPODATA
 - OBIS
@@ -32,6 +39,11 @@ inteiramente sobre o agregador de APIs abertas — **nenhuma chave de API é nec
 - USGS
 - OPEN-ELEVATION
 - GBIF
+
+Fontes regionais/RS repetidas em todos os municípios: **Defesa Civil RS** (mapa
+hidrometeorológico, endpoint GraphQL e documentação), **avisos INMET** (RSS nacional) e
+**alertas INMET no RS** via RadarMeteorológico. A API GraphQL da Defesa Civil aceita
+somente consultas `POST` com o texto definido na documentação oficial.
 
 ## Aplicativo
 
@@ -99,6 +111,12 @@ Exemplo Response:
   "url_sunrise_sunset": "https://api.sunrise-sunset.org/json?lat=-30.03283&lng=-51.23019&formatted=0",
   "url_ana_hidro": "https://www.snirh.gov.br/hidroweb/estacoes?municipio=Porto Alegre",
   "url_cptec_inpe_queimadas": "https://queimadas.dgi.inpe.br/api/focos?data=ontem&estado=RS&municipio=Porto Alegre",
+  "url_inmet_previsao": "https://apiprevmet3.inmet.gov.br/previsao/4314902",
+  "url_inmet_avisos_rss": "https://apiprevmet3.inmet.gov.br/avisos/rss",
+  "url_radarmeteorologico_alertas": "https://radarmeteorologico.com.br/api/v1/alertas?uf=RS",
+  "url_defesa_civil_rs_mapa": "https://redehidrometeorologica.defesacivil.rs.gov.br/Mapa",
+  "url_defesa_civil_rs_api": "https://redehidrometeorologica.defesacivil.rs.gov.br/graphql",
+  "url_defesa_civil_rs_docs": "https://sistemas.defesacivil.rs.gov.br/api-redehidrometeorologica",
   "url_global_flood_db": "https://globalfloods.jrc.ec.europa.eu/apps/gf4s/?lon=-51.23019&lat=-30.03283",
   "url_inaturalist": "https://api.inaturalist.org/v1/observations?nelat=-30.03283&nelng=-51.23019&swlat=-30.03283&swlng=-51.23019",
   "url_usgs_terremotos_300km": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=-30.03283&longitude=-51.23019&maxradiuskm=300",

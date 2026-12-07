@@ -970,7 +970,8 @@
     { title: 'MET Norway', keys: ['url_metno_locationforecast'] },
     { title: 'NASA POWER', keys: ['url_nasa_power_daily'] },
     { title: 'OpenStreetMap · Overpass', keys: ['url_openstreetmap_v1_nominatim', 'url_overpass_hospitais_10km', 'url_overpass_farmacias_10km', 'url_overpass_trafego', 'url_overpass_lixo'] },
-    { title: 'Alertas & riscos', keys: ['url_cptec_inpe_queimadas'] },
+    { title: 'Alertas & riscos', keys: ['url_cptec_inpe_queimadas', 'url_inmet_previsao', 'url_inmet_avisos_rss', 'url_radarmeteorologico_alertas'] },
+    { title: 'Defesa Civil RS', keys: ['url_defesa_civil_rs_mapa', 'url_defesa_civil_rs_api', 'url_defesa_civil_rs_docs'] },
     { title: 'Território & biodiversidade', keys: ['url_opentopodata'] },
     { title: 'Ambiente & sol', keys: ['url_sunrise_sunset', 'url_7timer_civil', 'url_wttr'] }
   ];
@@ -997,10 +998,23 @@
     url_overpass_trafego: 'Trânsito (5 km)',
     url_overpass_lixo: 'Coleta seletiva (10 km)',
     url_cptec_inpe_queimadas: 'Focos de queimada (INPE)',
+    url_inmet_previsao: 'Previsão por município (INMET)',
+    url_inmet_avisos_rss: 'Avisos meteorológicos (INMET, RSS)',
+    url_radarmeteorologico_alertas: 'Alertas INMET no RS (RadarMeteorológico)',
+    url_defesa_civil_rs_mapa: 'Mapa hidrometeorológico (Defesa Civil RS)',
+    url_defesa_civil_rs_api: 'Endpoint GraphQL (POST)',
+    url_defesa_civil_rs_docs: 'Documentação da API (Defesa Civil RS)',
     url_opentopodata: 'Altitude (SRTM)',
     url_sunrise_sunset: 'Nascer/pôr do sol',
     url_7timer_civil: 'Previsão 7Timer!',
     url_wttr: 'Previsão wttr.in'
+  };
+
+  var SOURCE_FORMATS = {
+    url_defesa_civil_rs_mapa: 'MAPA',
+    url_defesa_civil_rs_api: 'POST',
+    url_defesa_civil_rs_docs: 'DOCS',
+    url_inmet_avisos_rss: 'RSS'
   };
 
   function renderSources(d) {
@@ -1009,7 +1023,7 @@
         return '<a class="link-row" href="' + esc(d[key]) + '" target="_blank" rel="noopener">' +
           ICONS.external +
           '<span class="lr-name">' + esc(SOURCE_LABELS[key] || key) + '</span>' +
-          '<span class="lr-go">JSON</span></a>';
+          '<span class="lr-go">' + esc(SOURCE_FORMATS[key] || 'JSON') + '</span></a>';
       }).join('');
       if (!rows) return '';
       return '<div class="source-group"><h3>' + esc(group.title) + '</h3><div class="link-list">' + rows + '</div></div>';
