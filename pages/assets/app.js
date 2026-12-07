@@ -970,16 +970,15 @@
 
   /* --------------------------------------------------------------- sources -- */
   var SOURCE_GROUPS = [
-    { title: 'Clima RS · SIMAGRO · ANA', keys: ['url_clima_rs_v1_ana_cotas', 'url_ana_hidro'] },
+    { title: 'Clima RS · ANA', keys: ['url_clima_rs_v1_ana_cotas', 'url_ana_hidro'] },
     { title: 'Open-Meteo', keys: ['url_openmeteo_previsao_7d', 'url_openmeteo_qualidade_ar', 'url_openmeteo_radiacao', 'url_openmeteo_solo', 'url_openmeteo_agro', 'url_openmeteo_solar', 'url_openmeteo_marine', 'url_openmeteo_flood', 'url_openmeteo_seasonal', 'url_openmeteo_ensemble', 'url_openmeteo_climate'] },
     { title: 'MET Norway', keys: ['url_metno_locationforecast'] },
     { title: 'NASA POWER', keys: ['url_nasa_power_daily'] },
-    { title: 'OpenStreetMap · Overpass', keys: ['url_openstreetmap_v1_nominatim', 'url_overpass_hospitais_10km', 'url_overpass_farmacias_10km', 'url_overpass_trafego', 'url_overpass_lixo'] },
-    { title: 'Alertas & riscos', keys: ['url_cptec_inpe_queimadas', 'url_inmet_previsao', 'url_inmet_avisos_rss', 'url_radarmeteorologico_alertas'] },
+    { title: 'OpenStreetMap', keys: ['url_openstreetmap_v1_nominatim'] },
+    { title: 'Alertas & riscos', keys: ['url_inmet_previsao', 'url_inmet_avisos_rss', 'url_radarmeteorologico_alertas'] },
     { title: 'Defesa Civil RS', keys: ['url_defesa_civil_rs_mapa', 'url_defesa_civil_rs_api', 'url_defesa_civil_rs_docs'] },
     { title: 'SEMA/FEPAM · RS', keys: ['url_sema_qualidade_ar', 'url_sema_rede_agua', 'url_sema_balneabilidade', 'url_sema_bacia_hidrografica', 'url_sema_enchente_2024'] },
     { title: 'Climabr', keys: ['url_climabr'] },
-    { title: 'Território & biodiversidade', keys: ['url_opentopodata'] },
     { title: 'Ambiente & sol', keys: ['url_sunrise_sunset', 'url_7timer_civil', 'url_wttr'] }
   ];
 
@@ -1000,11 +999,6 @@
     url_metno_locationforecast: 'Previsão (Locationforecast)',
     url_nasa_power_daily: 'Agro/clima diário (POWER)',
     url_openstreetmap_v1_nominatim: 'Nominatim',
-    url_overpass_hospitais_10km: 'Hospitais (10 km)',
-    url_overpass_farmacias_10km: 'Farmacias (10 km)',
-    url_overpass_trafego: 'Trânsito (5 km)',
-    url_overpass_lixo: 'Coleta seletiva (10 km)',
-    url_cptec_inpe_queimadas: 'Focos de queimada (INPE)',
     url_inmet_previsao: 'Previsão por município (INMET)',
     url_inmet_avisos_rss: 'Avisos meteorológicos (INMET, RSS)',
     url_radarmeteorologico_alertas: 'Alertas INMET no RS (RadarMeteorológico)',
@@ -1017,7 +1011,6 @@
     url_sema_bacia_hidrografica: 'Bacia hidrográfica (SEMA/FEPAM)',
     url_sema_enchente_2024: 'Área atingida pela enchente de 2024 (SEMA/FEPAM)',
     url_climabr: 'Climabr (previsão, ar, dengue, reservatórios)',
-    url_opentopodata: 'Altitude (SRTM)',
     url_sunrise_sunset: 'Nascer/pôr do sol',
     url_7timer_civil: 'Previsão 7Timer!',
     url_wttr: 'Previsão wttr.in'
