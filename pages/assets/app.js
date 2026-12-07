@@ -867,7 +867,7 @@
   function renderNasa(d, id) {
     var url = d.url_nasa_power_daily;
     if (!url) { failCard('nasa', 'POWER indisponível.'); return; }
-    fetchJson(url).then(function (json) {
+    fetchJsonSmart(url).then(function (json) {
       if (id != null && id !== state.requestId) return;
       var params = (json && json.parameters) || {};
       var t2m = params.T2M || {};
@@ -891,7 +891,7 @@
       setCard('nasa', html);
     }).catch(function () {
       if (id != null && id !== state.requestId) return;
-      failCard('nasa', 'NASA POWER indisponível.');
+      failCard('nasa', 'POWER indisponível.');
     });
   }
 
