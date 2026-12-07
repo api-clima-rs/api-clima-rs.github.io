@@ -315,7 +315,7 @@
   }
 
   function resetCards() {
-    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'flood', 'monitorar'].forEach(function (key) {
+    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'flood', 'monitorar', 'defesa-civil'].forEach(function (key) {
       var body = $('#card-' + key + ' .card-body');
       body.setAttribute('data-state', 'loading');
       body.innerHTML = key === 'daily'
@@ -410,6 +410,7 @@
     renderAgro(d, id);
     renderFlood(d, id);
     renderMonitorar(d, id);
+    renderDefesaCivil(d, id);
     renderSources(d);
   }
 
@@ -893,6 +894,61 @@
     }).catch(function () {
       if (id != null && id !== state.requestId) return;
       failCard('monitorar', 'MMA Monitorar indisponível.');
+    });
+  }
+
+  /* ---------------------------------------------------------------- defesa-civil -- */
+  function renderDefesaCivil(d, id) {
+    var lat = d.atr_cidade_lat;
+    var lon = d.atr_cidade_lon;
+    var url = 'https://redehidrometeorologica.defesacivil.rs.gov.br/graphql';
+    var query = '{ queryString }'.replace('{ queryString }', JSON.stringify({
+      query: 'query Tags_data { tags_data(clients: ["casa-militar-defesa-civil-rs"]) { qualle_meteorologia { codigo name { prefix general local } show timestamp position { bacia latitude longitude regiao altitude } data { rio { rio_alarmes { inundacao { ativo { value } status { value } } } rio_nome { value } rio_nivel { value } rio_nivel_tendencia { value } homologacao { relacao { valido { value } } } } chuva { acumulado { min005 { value } h001 { value } h003 { value } h006 { value } h012 { value } h024 { value } h048 { value } h168 { value } } homologacao { relacao { valido { value } } } } temperatura { atual { value } historico { diaatual { media { value } maxima { value } minima { value } } } tendencia { value } homologacao { relacao { valido { value } } } } umidade { atual { value } historico { diaatual { media { value } } } } vento { velocidade_media { value } direcao { value } homologacao { relacao { valido { value } } } } } resource { estacao { estado { manutencao { value } } } } } } proximaAtualizacaoEm }'
+    }));
+    fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: query
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (json) {
+      if (id != null && id !== state.requestId) return;
+      var stations = (json && json.data && json.data.tags_data && json.data.tags_data.qualle_meteorologia) || [];
+      if (!stations.length) { failCard('defesa-civil', 'Defesa Civil RS indisponível.'); return; }
+      var best = null;
+      var bestDist = Infinity;
+      stations.forEach(function (s) {
+        var slat = parseFloat(s.position && s.position.latitude);
+        var slon = parseFloat(s.position && s.position.longitude);
+        if (isNaN(slat) || isNaN(slon)) return;
+        var d = haversine(lat, lon, slat, slon);
+        if (d < bestDist) { bestDist = d; best = s; }
+      });
+      if (!best) { failCard('defesa-civil', 'Defesa Civil RS indisponível.'); return; }
+      var data = best.data || {};
+      var rio = data.rio || {};
+      var nivel = (rio.rio_nivel && rio.rio_nivel.value) != null ? rio.rio_nivel.value : null;
+      var chuva = (data.chuva && data.chuva.acumulado && data.chuva.acumulado.h024) != null ? data.chuva.acumulado.h024.value : null;
+      var temp = (data.temperatura && data.temperatura.atual) != null ? data.temperatura.atual.value : null;
+      var umid = (data.umidade && data.umidade.atual) != null ? data.umidade.atual.value : null;
+      var vento = (data.vento && data.vento.velocidade_media) != null ? data.vento.velocidade_media.value : null;
+      var timestamp = best.timestamp || '';
+      var nome = (best.name && best.name.local) || best.codigo || 'Estação';
+      var html = '<div class="agro-list"><div class="agro-row"><span>Estação</span><b>' + esc(nome) + '</b></div>' +
+        '<div class="agro-row"><span>Código</span><b>' + esc(best.codigo || '—') + '</b></div>' +
+        '<div class="agro-row"><span>Bacia</span><b>' + esc((best.position && best.position.bacia) || '—') + '</b></div>' +
+        (nivel != null ? '<div class="agro-row"><span>Nível do rio</span><b>' + num(nivel, 2) + ' <small>m</small></b></div>' : '') +
+        (chuva != null ? '<div class="agro-row"><span>Chuva 24h</span><b>' + num(chuva, 1) + ' <small>mm</small></b></div>' : '') +
+        (temp != null ? '<div class="agro-row"><span>Temperatura</span><b>' + num(temp, 1) + ' <small>°C</small></b></div>' : '') +
+        (umid != null ? '<div class="agro-row"><span>Umidade</span><b>' + num(umid, 1) + ' <small>%</small></b></div>' : '') +
+        (vento != null ? '<div class="agro-row"><span>Vento</span><b>' + num(vento, 1) + ' <small>m/s</small></b></div>' : '') +
+        '<div class="agro-row"><span>Medido em</span><b>' + esc(String(timestamp || '').replace('T', ' ')) + '</b></div>' +
+        '</div>';
+      setCard('defesa-civil', html);
+    }).catch(function () {
+      if (id != null && id !== state.requestId) return;
+      failCard('defesa-civil', 'Defesa Civil RS indisponível.');
     });
   }
 
