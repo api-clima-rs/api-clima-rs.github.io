@@ -54,7 +54,7 @@
   function fetchJson(url, timeoutMs) {
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs || 14000) : null;
-    return fetch(url, { signal: controller ? controller.signal : undefined, headers: { Accept: 'application/json' } })
+    return fetch(url, { signal: controller ? controller.signal : undefined, headers: { Accept: 'application/json', 'User-Agent': 'ClimaRS/1.0' } })
       .then(function (response) {
         if (!response.ok) throw new Error('HTTP ' + response.status);
         return response.json();
@@ -917,7 +917,9 @@
   function render7timer(d, id) {
     var url = d.url_7timer_civil;
     if (!url) { failCard('7timer', '7Timer! indisponível.'); return; }
-    fetchJson(url).then(function (json) {
+    // 7timer não envia CORS; usa proxy
+    var proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
+    fetchJsonSmart(proxyUrl).then(function (json) {
       if (id != null && id !== state.requestId) return;
       var dataseries = (json && json.dataseries) || [];
       if (!dataseries.length) { failCard('7timer', '7Timer! indisponível.'); return; }
