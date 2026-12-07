@@ -310,7 +310,7 @@
   }
 
   function resetCards() {
-    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'simagro', 'simagro-forecast', 'simagro-detailed', 'territorio', 'ibge'].forEach(function (key) {
+    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'territorio', 'ibge'].forEach(function (key) {
       var body = $('#card-' + key + ' .card-body');
       body.setAttribute('data-state', 'loading');
       body.innerHTML = key === 'daily'
@@ -399,7 +399,6 @@
 
     renderHidro(d, id);
     renderMarine(d, id);
-    renderSimagro(d, id);
     renderRadiation(d, id);
     renderSoil(d, id);
     renderSolar(d, id);
@@ -407,37 +406,6 @@
     renderTerritorio(d, id);
     renderIbge(d, id);
     renderSources(d);
-  }
-
-  /* ------------------------------------------------------------------ simagro -- */
-  function renderSimagro(d, id) {
-    var url = d.url_simagro_current;
-    if (!url) { failCard('simagro', 'SIMAGRO indisponível.'); return; }
-
-    fetchJsonSmart(url).then(function (json) {
-      if (id !== state.requestId) return;
-      var stations = Array.isArray(json) ? json : (json && json.stations) || [];
-      if (!stations.length) { failCard('simagro', 'SIMAGRO indisponível.'); return; }
-
-      var html = '<div class="simagro-list">' + stations.map(function (s) {
-        var level = s.nivelMetros != null ? num(s.nivelMetros, 2) : (s.nivelCm != null ? num(Number(s.nivelCm) / 100, 2) : '--');
-        var statusColor = s.statusColor || '#69a82f';
-        var statusLabel = s.statusLabel || s.status || '—';
-        var trend = s.taxaMudanca ? esc(s.taxaMudanca) : '';
-        var when = s.dataHoraShort ? esc(s.dataHoraShort) : '';
-        return '<div class="simagro-row">' +
-          '<span class="simagro-name">' + esc(s.name || s.rio || 'Estação') + '</span>' +
-          '<span class="simagro-level">' + level + '</span>' +
-          '<span class="simagro-status" style="color:' + statusColor + '">' + esc(statusLabel) + '</span>' +
-          (trend || when ? '<div class="simagro-foot"><span>' + trend + '</span><span class="simagro-time">' + when + '</span></div>' : '') +
-        '</div>';
-      }).join('') + '</div>';
-
-      setCard('simagro', html);
-    }).catch(function () {
-      if (id !== state.requestId) return;
-      failCard('simagro', 'SIMAGRO indisponível.');
-    });
   }
 
   /* ------------------------------------------------------------------ territorio -- */
@@ -895,7 +863,7 @@
 
   /* --------------------------------------------------------------- sources -- */
   var SOURCE_GROUPS = [
-    { title: 'Clima RS · SIMAGRO · ANA', keys: ['url_clima_rs_v1_ana_cotas', 'url_simagro_current', 'url_clima_rs_v1_simagro_forecast', 'url_simagro_forecast_detailed', 'url_ana_hidro'] },
+    { title: 'Clima RS · SIMAGRO · ANA', keys: ['url_clima_rs_v1_ana_cotas', 'url_ana_hidro'] },
     { title: 'Open-Meteo', keys: ['url_openmeteo_previsao_7d', 'url_openmeteo_qualidade_ar', 'url_openmeteo_radiacao', 'url_openmeteo_solo', 'url_openmeteo_agro', 'url_openmeteo_solar', 'url_openmeteo_marine'] },
     { title: 'IBGE', keys: ['url_ibge_cidade', 'url_ibge_bdg', 'url_ibge_loc', 'url_ibge_bng'] },
     { title: 'OpenStreetMap · Overpass', keys: ['url_openstreetmap_v1_nominatim', 'url_overpass_hospitais_10km', 'url_overpass_farmacias_10km', 'url_overpass_trafego', 'url_overpass_lixo'] },
@@ -906,9 +874,6 @@
 
   var SOURCE_LABELS = {
     url_clima_rs_v1_ana_cotas: 'Cotas de rios (ANA)',
-    url_simagro_current: 'SIMAGRO — atual',
-    url_clima_rs_v1_simagro_forecast: 'SIMAGRO — previsão',
-    url_simagro_forecast_detailed: 'SIMAGRO — previsão detalhada',
     url_ana_hidro: 'HidroWeb — estações',
     url_openmeteo_previsao_7d: 'Previsão 7 dias',
     url_openmeteo_qualidade_ar: 'Qualidade do ar',
