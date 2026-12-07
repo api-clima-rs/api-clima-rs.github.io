@@ -379,14 +379,14 @@
       renderSun(json);
     }).catch(function () { if (id === state.requestId) failCard('sun', 'Dados de sol indisponíveis.'); });
 
-    fetchJson(elevUrl).then(function (json) {
+    fetchJsonSmart(elevUrl).then(function (json) {
       if (id !== state.requestId) return;
       renderGeo(json, d);
     }).catch(function () {
       if (id !== state.requestId) return;
       var fallbackUrl = d.url_open_elevation;
       if (fallbackUrl) {
-        fetchJson(fallbackUrl, 12000).then(function (json) {
+        fetchJsonSmart(fallbackUrl, 12000).then(function (json) {
           if (id !== state.requestId) return;
           var results = (json && json.results) || [];
           renderGeo({ results: results }, d);
@@ -901,18 +901,11 @@
   function renderDefesaCivil(d, id) {
     var lat = d.atr_cidade_lat;
     var lon = d.atr_cidade_lon;
-    var url = 'https://redehidrometeorologica.defesacivil.rs.gov.br/graphql';
-    var query = '{ queryString }'.replace('{ queryString }', JSON.stringify({
+    var queryStr = JSON.stringify({
       query: 'query Tags_data { tags_data(clients: ["casa-militar-defesa-civil-rs"]) { qualle_meteorologia { codigo name { prefix general local } show timestamp position { bacia latitude longitude regiao altitude } data { rio { rio_alarmes { inundacao { ativo { value } status { value } } } rio_nome { value } rio_nivel { value } rio_nivel_tendencia { value } homologacao { relacao { valido { value } } } } chuva { acumulado { min005 { value } h001 { value } h003 { value } h006 { value } h012 { value } h024 { value } h048 { value } h168 { value } } homologacao { relacao { valido { value } } } } temperatura { atual { value } historico { diaatual { media { value } maxima { value } minima { value } } } tendencia { value } homologacao { relacao { valido { value } } } } umidade { atual { value } historico { diaatual { media { value } } } } vento { velocidade_media { value } direcao { value } homologacao { relacao { valido { value } } } } } resource { estacao { estado { manutencao { value } } } } } } proximaAtualizacaoEm }'
-    }));
-    fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: query
-    }).then(function (res) {
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return res.json();
-    }).then(function (json) {
+    });
+    var url = 'https://redehidrometeorologica.defesacivil.rs.gov.br/graphql?query=' + encodeURIComponent(queryStr);
+    fetchJsonSmart(url).then(function (json) {
       if (id != null && id !== state.requestId) return;
       var stations = (json && json.data && json.data.tags_data && json.data.tags_data.qualle_meteorologia) || [];
       if (!stations.length) { failCard('defesa-civil', 'Defesa Civil RS indisponível.'); return; }
@@ -922,8 +915,8 @@
         var slat = parseFloat(s.position && s.position.latitude);
         var slon = parseFloat(s.position && s.position.longitude);
         if (isNaN(slat) || isNaN(slon)) return;
-        var d = haversine(lat, lon, slat, slon);
-        if (d < bestDist) { bestDist = d; best = s; }
+        var dist = haversine(lat, lon, slat, slon);
+        if (dist < bestDist) { bestDist = dist; best = s; }
       });
       if (!best) { failCard('defesa-civil', 'Defesa Civil RS indisponível.'); return; }
       var data = best.data || {};
