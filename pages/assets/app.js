@@ -310,7 +310,7 @@
   }
 
   function resetCards() {
-    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro'].forEach(function (key) {
+    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'simagro'].forEach(function (key) {
       var body = $('#card-' + key + ' .card-body');
       body.setAttribute('data-state', 'loading');
       body.innerHTML = key === 'daily'
@@ -399,11 +399,44 @@
 
     renderHidro(d, id);
     renderMarine(d, id);
+    renderSimagro(d, id);
     renderRadiation(d, id);
     renderSoil(d, id);
     renderSolar(d, id);
     renderAgro(d, id);
+    renderSimagro(d, id);
     renderSources(d);
+  }
+
+  /* ------------------------------------------------------------------ simagro -- */
+  function renderSimagro(d, id) {
+    var url = d.url_simagro_current;
+    if (!url) { failCard('simagro', 'SIMAGRO indisponível.'); return; }
+
+    fetchJsonSmart(url).then(function (json) {
+      if (id !== state.requestId) return;
+      var stations = Array.isArray(json) ? json : (json && json.stations) || [];
+      if (!stations.length) { failCard('simagro', 'SIMAGRO indisponível.'); return; }
+
+      var html = '<div class="simagro-list">' + stations.map(function (s) {
+        var level = s.nivelMetros != null ? num(s.nivelMetros, 2) : (s.nivelCm != null ? num(Number(s.nivelCm) / 100, 2) : '--');
+        var statusColor = s.statusColor || '#69a82f';
+        var statusLabel = s.statusLabel || s.status || '—';
+        var trend = s.taxaMudanca ? esc(s.taxaMudanca) : '';
+        var when = s.dataHoraShort ? esc(s.dataHoraShort) : '';
+        return '<div class="simagro-row">' +
+          '<span class="simagro-name">' + esc(s.name || s.rio || 'Estação') + '</span>' +
+          '<span class="simagro-level">' + level + '</span>' +
+          '<span class="simagro-status" style="color:' + statusColor + '">' + esc(statusLabel) + '</span>' +
+          (trend || when ? '<div class="simagro-foot"><span>' + trend + '</span><span class="simagro-time">' + when + '</span></div>' : '') +
+        '</div>';
+      }).join('') + '</div>';
+
+      setCard('simagro', html);
+    }).catch(function () {
+      if (id !== state.requestId) return;
+      failCard('simagro', 'SIMAGRO indisponível.');
+    });
   }
 
   /* ------------------------------------------------------------------ hero -- */
