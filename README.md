@@ -14,15 +14,7 @@ inteiramente sobre o agregador de APIs abertas — **nenhuma chave de API é nec
 *Captura de tela do aplicativo em `pages/index.html?city=Porto Alegre`.*
 
 - CLIMA-RS
-- SIMAGRO
 - ANA
-- INMET
-- DEFESA-CIVIL-RS
-- RADARMETEOROLOGICO
-- SEMA-FEPAM
-- CLIMABR
-- IBGE
-- OVERPASS
 - OPENMETEO
 - MET-NORWAY
 - NASA-POWER
@@ -30,17 +22,7 @@ inteiramente sobre o agregador de APIs abertas — **nenhuma chave de API é nec
 - WTTR.IN
 - OPENSTREETMAP
 - OPENTOPODATA
-- OBIS
-- NASA
-- PURPLEAIR
-- RELIEF
 - SUNRISE-SUNSET
-- INPE
-- GLOBALFLOODSDB
-- INATURALIST
-- USGS
-- OPEN-ELEVATION
-- GBIF
 
 Fontes regionais/RS repetidas em todos os municípios: **Defesa Civil RS** (mapa
 hidrometeorológico, endpoint GraphQL e documentação), **avisos INMET** (RSS nacional) e
@@ -66,7 +48,7 @@ Recursos:
 - previsão de 7 dias e gráfico de probabilidade de chuva para 24 h;
 - qualidade do ar (European AQI, PM2,5, PM10, O₃, NO₂, CO);
 - nascer/pôr do sol com duração do dia;
-- altitude, relevo e cotas de rios (ANA / SIMAGRO);
+- altitude, relevo e cotas de rios (ANA);
 - grade com todas as URLs abertas do agregador, agrupadas por provedor;
 - painel JSON do município (`?city=` ou botão **Ver JSON**).
 
