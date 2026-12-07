@@ -315,7 +315,7 @@
   }
 
   function resetCards() {
-    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'flood', 'nasa', 'metno', 'seasonal', 'climate', 'monitorar', 'cemaden-alertas', 'cemaden-chuva'].forEach(function (key) {
+    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'flood', 'seasonal', 'climate', 'monitorar', 'cemaden-alertas', 'cemaden-chuva'].forEach(function (key) {
       var body = $('#card-' + key + ' .card-body');
       body.setAttribute('data-state', 'loading');
       body.innerHTML = key === 'daily'
@@ -409,8 +409,6 @@
     renderSolar(d, id);
     renderAgro(d, id);
     renderFlood(d, id);
-    renderNasa(d, id);
-    renderMetno(d, id);
     renderSeasonal(d, id);
     renderClimate(d, id);
     renderMonitorar(d, id);
@@ -863,64 +861,6 @@
     });
   }
 
-  /* ---------------------------------------------------------------- nasa -- */
-  function renderNasa(d, id) {
-    var url = d.url_nasa_power_daily;
-    if (!url) { failCard('nasa', 'POWER indisponível.'); return; }
-    fetchJsonSmart(url).then(function (json) {
-      if (id != null && id !== state.requestId) return;
-      var params = (json && json.parameters) || {};
-      var t2m = params.T2M || {};
-      var prec = params.PRECTOTCORR || {};
-      var rh = params.RH2M || {};
-      var ws = params.WS2M || {};
-      var tvals = t2m.T2M || {};
-      var pvals = prec.PRECTOTCORR || {};
-      var times = Object.keys(tvals);
-      if (!times.length) { failCard('nasa', 'POWER indisponível.'); return; }
-      var last = times[times.length - 1];
-      var html = '<div class="agro-total"><span>Temperatura · NASA POWER</span><b>' + num(tvals[last], 1) + ' <small>°C</small></b></div>' +
-        '<div class="agro-list">' + times.slice(-5).map(function (t) {
-          var date = new Date(t + 'T12:00:00');
-          var label = esc(date.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''));
-          return '<div class="agro-row"><span>' + label + '</span><b>' + num(tvals[t] || 0, 1) + ' <small>°C</small></b></div>';
-        }).join('') + '<div class="agro-row"><span>Precipitação</span><b>' + num(pvals[last] || 0, 1) + ' <small>mm</small></b></div>' +
-        '<div class="agro-row"><span>Umidade</span><b>' + num((params.RH2M || {}).RH2M && (params.RH2M.RH2M[last] || 0), 1) + ' <small>%</small></b></div>' +
-        '<div class="agro-row"><span>Vento</span><b>' + num((params.WS2M || {}).WS2M && (params.WS2M.WS2M[last] || 0), 1) + ' <small>m/s</small></b></div>' +
-        '</div>';
-      setCard('nasa', html);
-    }).catch(function () {
-      if (id != null && id !== state.requestId) return;
-      failCard('nasa', 'POWER indisponível.');
-    });
-  }
-
-  /* ---------------------------------------------------------------- metno -- */
-  function renderMetno(d, id) {
-    var url = d.url_metno_locationforecast;
-    if (!url) { failCard('metno', 'MET Norway indisponível.'); return; }
-    fetchJsonSmart(url, 15000).then(function (json) {
-      if (id != null && id !== state.requestId) return;
-      var timeseries = (json && json.properties && json.properties.timeseries) || [];
-      if (!timeseries.length) { failCard('metno', 'MET Norway indisponível.'); return; }
-      var first = timeseries[0];
-      var details = first.details.instant || {};
-      var temp = details.air_temperature;
-      var hum = details.relative_humidity;
-      var wind = details.wind_speed;
-      var symbol = (first.next_1_hours && first.next_1_hours.summary && first.next_1_hours.summary.symbol_code) || '—';
-      var html = '<div class="agro-total"><span>Temperatura · MET Norway</span><b>' + num(temp, 1) + ' <small>°C</small></b></div>' +
-        '<div class="agro-list"><div class="agro-row"><span>Umidade</span><b>' + num(hum, 0) + ' <small>%</small></b></div>' +
-        '<div class="agro-row"><span>Vento</span><b>' + num(wind, 1) + ' <small>m/s</small></b></div>' +
-        '<div class="agro-row"><span>Condição</span><b>' + esc(symbol) + '</b></div>' +
-        '<div class="agro-row"><span>Pressão</span><b>' + num((details.air_pressure_at_sea_level || 0), 0) + ' <small>hPa</small></b></div></div>';
-      setCard('metno', html);
-    }).catch(function () {
-      if (id != null && id !== state.requestId) return;
-      failCard('metno', 'MET Norway indisponível.');
-    });
-  }
-
   /* ---------------------------------------------------------------- seasonal -- */
   function renderSeasonal(d, id) {
     var url = d.url_openmeteo_seasonal;
@@ -1038,8 +978,6 @@
   var SOURCE_GROUPS = [
     { title: 'Clima RS · ANA', keys: ['url_clima_rs_v1_ana_cotas', 'url_ana_hidro'] },
     { title: 'Open-Meteo', keys: ['url_openmeteo_previsao_7d', 'url_openmeteo_qualidade_ar', 'url_openmeteo_radiacao', 'url_openmeteo_solo', 'url_openmeteo_agro', 'url_openmeteo_solar', 'url_openmeteo_marine', 'url_openmeteo_flood', 'url_openmeteo_seasonal', 'url_openmeteo_ensemble', 'url_openmeteo_climate'] },
-    { title: 'MET Norway', keys: ['url_metno_locationforecast'] },
-    { title: 'NASA POWER', keys: ['url_nasa_power_daily'] },
     { title: 'OpenStreetMap', keys: ['url_openstreetmap_v1_nominatim'] },
     { title: 'Alertas & riscos', keys: ['url_inmet_previsao', 'url_inmet_avisos_rss', 'url_radarmeteorologico_alertas'] },
     { title: 'Defesa Civil RS', keys: ['url_defesa_civil_rs_mapa', 'url_defesa_civil_rs_api', 'url_defesa_civil_rs_docs'] },
@@ -1066,8 +1004,6 @@
     url_openmeteo_seasonal: 'Previsão sazonal',
     url_openmeteo_ensemble: 'Ensemble de modelos',
     url_openmeteo_climate: 'Projeção climática',
-    url_metno_locationforecast: 'Previsão (Locationforecast)',
-    url_nasa_power_daily: 'Agro/clima diário (POWER)',
     url_openstreetmap_v1_nominatim: 'Nominatim',
     url_inmet_previsao: 'Previsão por município (INMET)',
     url_inmet_avisos_rss: 'Avisos meteorológicos (INMET, RSS)',
