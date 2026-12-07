@@ -868,9 +868,25 @@
       var est = arr[0];
       var temp = est.temperatura || est.temp || null;
       var chuva = est.chuva || est.precipitacao || null;
+      var vento = est.vento || null;
+      var umid = est.umidade || null;
+      var pol = Array.isArray(est.poluentes) ? est.poluentes : [];
+      var polData = '';
+      var polItem = pol && pol[0] ? pol[0] : null;
+      if (polItem && polItem.medicoes && polItem.medicoes.length) {
+        var m = polItem.medicoes[0];
+        var cls = (m.classificacaoIqAr && m.classificacaoIqAr.noClassificacao) || '';
+        polData = '<div class="agro-row"><span>Poluente</span><b>' + esc(polItem.dsPoluente || polItem.noPoluente || '') + '</b></div>' +
+          '<div class="agro-row"><span>Qualidade do ar</span><b>' + num(m.indiceQualidadeAr, 1) + ' <small>IAQ</small></b></div>' +
+          '<div class="agro-row"><span>Classificação</span><b>' + esc(cls) + '</b></div>' +
+          '<div class="agro-row"><span>Medido em</span><b>' + esc(String(m.dtMedicao || '').replace('T', ' ')) + '</b></div>';
+      }
       var html = '<div class="agro-list"><div class="agro-row"><span>Estação</span><b>' + esc(est.noEstacao || est.nome || '—') + '</b></div>' +
         '<div class="agro-row"><span>Município</span><b>' + esc((est.municipio && est.municipio.noMunicipio) || '—') + '</b></div>' +
+        polData +
         (temp != null ? '<div class="agro-row"><span>Temperatura</span><b>' + num(temp, 1) + ' <small>°C</small></b></div>' : '') +
+        (umid != null ? '<div class="agro-row"><span>Umidade</span><b>' + num(umid, 1) + ' <small>%</small></b></div>' : '') +
+        (vento != null ? '<div class="agro-row"><span>Vento</span><b>' + num(vento, 1) + ' <small>m/s</small></b></div>' : '') +
         (chuva != null ? '<div class="agro-row"><span>Chuva</span><b>' + num(chuva, 1) + ' <small>mm</small></b></div>' : '') +
         '</div>';
       setCard('monitorar', html);
