@@ -71,7 +71,12 @@
       'https://api.allorigins.win/raw?url=' + enc,
       'https://api.allorigins.win/raw?url=' + enc,
       'https://api.codetabs.com/v1/proxy?quest=' + enc,
-      'https://corsproxy.io/?' + enc
+      'https://api.codetabs.com/v1/proxy?quest=' + enc,
+      'https://corsproxy.io/?url=' + enc,
+      'https://corsproxy.io/?url=' + enc,
+      'https://cors.eu.org/' + url,
+      'https://cors.eu.org/' + url,
+      'https://api.allorigins.win/raw?url=' + enc
     ];
     function attempt(i) {
       if (i >= candidates.length) return Promise.reject(new Error('Todas as fontes falharam'));
