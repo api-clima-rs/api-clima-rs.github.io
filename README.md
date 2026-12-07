@@ -15,6 +15,10 @@ inteiramente sobre o agregador de APIs abertas — **nenhuma chave de API é nec
 
 - CLIMA-RS
 - ANA
+- INPE-CPTEC
+- MONITORAR-MMA
+- CEMADEN
+- MARINHA-PAM
 - OPENMETEO
 - MET-NORWAY
 - NASA-POWER
@@ -32,6 +36,12 @@ somente consultas `POST` com o texto definido na documentação oficial.
 As fontes **SEMA/FEPAM** (qualidade do ar, água, balneabilidade, bacia e enchente)
 e **Climabr** também são repetidas por município; as consultas ArcGIS usam as
 coordenadas ou o código IBGE de cada cidade.
+
+As fontes nacionais **CPTEC/INPE** (previsão de 7 dias por município e ondas nos
+municípios litorâneos), **MonitorAr/MMA** (qualidade do ar por coordenada),
+**CEMADEN** (alertas de desastres e pluviômetros do RS) e **Marinha/PAM** (tábuas
+de marés) também são abertas e sem chave. Os links do CEMADEN e da Marinha são
+estaduais/nacionais e se repetem em todos os municípios.
 
 ## Aplicativo
 
@@ -98,7 +108,12 @@ Exemplo Response:
   "url_reliefweb": "https://api.reliefweb.int/v1/disasters?appname=metaai&filter[location][lat]=-30.03283&filter[location][lon]=-51.23019&filter[location][radius]=100",
   "url_sunrise_sunset": "https://api.sunrise-sunset.org/json?lat=-30.03283&lng=-51.23019&formatted=0",
   "url_ana_hidro": "https://www.snirh.gov.br/hidroweb/estacoes?municipio=Porto Alegre",
-  "url_cptec_inpe_queimadas": "https://queimadas.dgi.inpe.br/api/focos?data=ontem&estado=RS&municipio=Porto Alegre",
+  "url_cptec_inpe_queimadas": "https://dataserver-coids.inpe.br/queimadas/queimadas/focos/csv/diario/Brasil/",
+  "url_cptec_inpe_previsao": "https://servicos.cptec.inpe.br/XML/cidade/7dias/237/previsao.xml",
+  "url_monitorar_ar": "https://monitorar-backend.mma.gov.br/v1/estacao/proximas?lat=-30.03283&lng=-51.23019",
+  "url_cemaden_alertas": "https://painelalertas.cemaden.gov.br/wsAlertas2",
+  "url_cemaden_chuva_rs": "https://resources.cemaden.gov.br/graficos/interativo/getJson2.php?uf=RS",
+  "url_marinha_mares": "https://pam.marinha.mil.br/#tabua-mares",
   "url_inmet_previsao": "https://apiprevmet3.inmet.gov.br/previsao/4314902",
   "url_inmet_avisos_rss": "https://apiprevmet3.inmet.gov.br/avisos/rss",
   "url_radarmeteorologico_alertas": "https://radarmeteorologico.com.br/api/v1/alertas?uf=RS",

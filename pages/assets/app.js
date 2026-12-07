@@ -979,6 +979,10 @@
     { title: 'Defesa Civil RS', keys: ['url_defesa_civil_rs_mapa', 'url_defesa_civil_rs_api', 'url_defesa_civil_rs_docs'] },
     { title: 'SEMA/FEPAM · RS', keys: ['url_sema_qualidade_ar', 'url_sema_rede_agua', 'url_sema_balneabilidade', 'url_sema_bacia_hidrografica', 'url_sema_enchente_2024'] },
     { title: 'Climabr', keys: ['url_climabr'] },
+    { title: 'INPE / CPTEC', keys: ['url_cptec_inpe_previsao', 'url_cptec_inpe_ondas', 'url_cptec_inpe_queimadas'] },
+    { title: 'MonitorAr · MMA', keys: ['url_monitorar_ar'] },
+    { title: 'CEMADEN', keys: ['url_cemaden_alertas', 'url_cemaden_chuva_rs'] },
+    { title: 'Marinha · PAM', keys: ['url_marinha_mares'] },
     { title: 'Ambiente & sol', keys: ['url_sunrise_sunset', 'url_7timer_civil', 'url_wttr'] }
   ];
 
@@ -1011,6 +1015,13 @@
     url_sema_bacia_hidrografica: 'Bacia hidrográfica (SEMA/FEPAM)',
     url_sema_enchente_2024: 'Área atingida pela enchente de 2024 (SEMA/FEPAM)',
     url_climabr: 'Climabr (previsão, ar, dengue, reservatórios)',
+    url_cptec_inpe_previsao: 'Previsão 7 dias (CPTEC/INPE)',
+    url_cptec_inpe_ondas: 'Ondas e agitação do mar (CPTEC/INPE)',
+    url_cptec_inpe_queimadas: 'Focos de queimadas - CSV diário (INPE)',
+    url_monitorar_ar: 'Qualidade do ar - estações próximas (MonitorAr/MMA)',
+    url_cemaden_alertas: 'Alertas de desastres (CEMADEN)',
+    url_cemaden_chuva_rs: 'Pluviômetros no RS (CEMADEN)',
+    url_marinha_mares: 'Tábua de marés (Marinha/PAM)',
     url_sunrise_sunset: 'Nascer/pôr do sol',
     url_7timer_civil: 'Previsão 7Timer!',
     url_wttr: 'Previsão wttr.in'
@@ -1020,7 +1031,14 @@
     url_defesa_civil_rs_mapa: 'MAPA',
     url_defesa_civil_rs_api: 'POST',
     url_defesa_civil_rs_docs: 'DOCS',
-    url_inmet_avisos_rss: 'RSS'
+    url_inmet_avisos_rss: 'RSS',
+    url_cptec_inpe_previsao: 'XML',
+    url_cptec_inpe_ondas: 'XML',
+    url_cptec_inpe_queimadas: 'CSV',
+    url_monitorar_ar: 'JSON',
+    url_cemaden_alertas: 'JSON',
+    url_cemaden_chuva_rs: 'JSON',
+    url_marinha_mares: 'APP'
   };
 
   function renderSources(d) {
