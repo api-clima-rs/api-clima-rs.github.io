@@ -310,7 +310,7 @@
   }
 
   function resetCards() {
-    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'simagro', 'simagro-forecast', 'simagro-detailed', 'overpass', 'alertas', 'territorio', 'ibge'].forEach(function (key) {
+    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'simagro', 'simagro-forecast', 'simagro-detailed', 'territorio', 'ibge'].forEach(function (key) {
       var body = $('#card-' + key + ' .card-body');
       body.setAttribute('data-state', 'loading');
       body.innerHTML = key === 'daily'
@@ -404,8 +404,6 @@
     renderSoil(d, id);
     renderSolar(d, id);
     renderAgro(d, id);
-    renderOverpass(d, id);
-    renderAlertas(d, id);
     renderTerritorio(d, id);
     renderIbge(d, id);
     renderSources(d);
@@ -439,34 +437,6 @@
     }).catch(function () {
       if (id !== state.requestId) return;
       failCard('simagro', 'SIMAGRO indisponível.');
-    });
-  }
-
-  /* ------------------------------------------------------------------ overpass -- */
-  function renderOverpass(d, id) {
-    var url = d.url_overpass_hospitais_10km || d.url_overpass_farmacias_10km || d.url_overpass_trafego || d.url_overpass_lixo;
-    if (!url) { failCard('overpass', 'Overpass indisponível.'); return; }
-    fetchJsonSmart(url).then(function (json) {
-      if (id !== state.requestId) return;
-      var els = Array.isArray(json.elements) ? json.elements : (Array.isArray(json) ? json : []);
-      setCard('overpass', '<div class="link-list"><div class="link-row"><span>Elementos encontrados</span><b>' + els.length + '</b></div></div>');
-    }).catch(function () {
-      if (id !== state.requestId) return;
-      failCard('overpass', 'Overpass indisponível.');
-    });
-  }
-
-  /* ------------------------------------------------------------------ alertas -- */
-  function renderAlertas(d, id) {
-    var url = d.url_cptec_inpe_queimadas;
-    if (!url) { failCard('alertas', 'Alertas indisponíveis.'); return; }
-    fetchJsonSmart(url).then(function (json) {
-      if (id !== state.requestId) return;
-      var focos = Array.isArray(json) ? json : (json && json.focos) || [];
-      setCard('alertas', '<div class="link-list"><div class="link-row"><span>Focos de queimada</span><b>' + focos.length + '</b></div></div>');
-    }).catch(function () {
-      if (id !== state.requestId) return;
-      failCard('alertas', 'Alertas indisponíveis.');
     });
   }
 
