@@ -310,7 +310,7 @@
   }
 
   function resetCards() {
-    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'simagro'].forEach(function (key) {
+    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'simagro', 'simagro-forecast', 'simagro-detailed', 'overpass', 'alertas', 'territorio', 'ibge'].forEach(function (key) {
       var body = $('#card-' + key + ' .card-body');
       body.setAttribute('data-state', 'loading');
       body.innerHTML = key === 'daily'
@@ -404,7 +404,10 @@
     renderSoil(d, id);
     renderSolar(d, id);
     renderAgro(d, id);
-    renderSimagro(d, id);
+    renderOverpass(d, id);
+    renderAlertas(d, id);
+    renderTerritorio(d, id);
+    renderIbge(d, id);
     renderSources(d);
   }
 
@@ -436,6 +439,63 @@
     }).catch(function () {
       if (id !== state.requestId) return;
       failCard('simagro', 'SIMAGRO indisponível.');
+    });
+  }
+
+  /* ------------------------------------------------------------------ overpass -- */
+  function renderOverpass(d, id) {
+    var url = d.url_overpass_hospitais_10km || d.url_overpass_farmacias_10km || d.url_overpass_trafego || d.url_overpass_lixo;
+    if (!url) { failCard('overpass', 'Overpass indisponível.'); return; }
+    fetchJsonSmart(url).then(function (json) {
+      if (id !== state.requestId) return;
+      var els = Array.isArray(json.elements) ? json.elements : (Array.isArray(json) ? json : []);
+      setCard('overpass', '<div class="link-list"><div class="link-row"><span>Elementos encontrados</span><b>' + els.length + '</b></div></div>');
+    }).catch(function () {
+      if (id !== state.requestId) return;
+      failCard('overpass', 'Overpass indisponível.');
+    });
+  }
+
+  /* ------------------------------------------------------------------ alertas -- */
+  function renderAlertas(d, id) {
+    var url = d.url_cptec_inpe_queimadas;
+    if (!url) { failCard('alertas', 'Alertas indisponíveis.'); return; }
+    fetchJsonSmart(url).then(function (json) {
+      if (id !== state.requestId) return;
+      var focos = Array.isArray(json) ? json : (json && json.focos) || [];
+      setCard('alertas', '<div class="link-list"><div class="link-row"><span>Focos de queimada</span><b>' + focos.length + '</b></div></div>');
+    }).catch(function () {
+      if (id !== state.requestId) return;
+      failCard('alertas', 'Alertas indisponíveis.');
+    });
+  }
+
+  /* ------------------------------------------------------------------ territorio -- */
+  function renderTerritorio(d, id) {
+    var url = d.url_opentopodata;
+    if (!url) { failCard('territorio', 'Território indisponível.'); return; }
+    fetchJsonSmart(url).then(function (json) {
+      if (id !== state.requestId) return;
+      var results = Array.isArray(json.results) ? json.results : [];
+      var elev = results.length ? results[0].elevation : null;
+      setCard('territorio', '<div class="link-list"><div class="link-row"><span>Altitude (SRTM)</span><b>' + num(elev, 0) + ' m</b></div></div>');
+    }).catch(function () {
+      if (id !== state.requestId) return;
+      failCard('territorio', 'Território indisponível.');
+    });
+  }
+
+  /* ------------------------------------------------------------------ ibge -- */
+  function renderIbge(d, id) {
+    var url = d.url_ibge_loc;
+    if (!url) { failCard('ibge', 'IBGE indisponível.'); return; }
+    fetchJsonSmart(url).then(function (json) {
+      if (id !== state.requestId) return;
+      var nome = json && json.nome ? json.nome : (json && json.nome ? json.nome : '—');
+      setCard('ibge', '<div class="link-list"><div class="link-row"><span>Município</span><b>' + esc(nome) + '</b></div></div>');
+    }).catch(function () {
+      if (id !== state.requestId) return;
+      failCard('ibge', 'IBGE indisponível.');
     });
   }
 
@@ -866,12 +926,12 @@
   /* --------------------------------------------------------------- sources -- */
   var SOURCE_GROUPS = [
     { title: 'Clima RS · SIMAGRO · ANA', keys: ['url_clima_rs_v1_ana_cotas', 'url_simagro_current', 'url_clima_rs_v1_simagro_forecast', 'url_simagro_forecast_detailed', 'url_ana_hidro'] },
-    { title: 'Open-Meteo', keys: ['url_openmeteo_clima_atual', 'url_openmeteo_previsao_7d', 'url_openmeteo_qualidade_ar', 'url_openmeteo_radiacao', 'url_openmeteo_solo', 'url_openmeteo_agro', 'url_openmeteo_solar', 'url_openmeteo_marine'] },
+    { title: 'Open-Meteo', keys: ['url_openmeteo_previsao_7d', 'url_openmeteo_qualidade_ar', 'url_openmeteo_radiacao', 'url_openmeteo_solo', 'url_openmeteo_agro', 'url_openmeteo_solar', 'url_openmeteo_marine'] },
     { title: 'IBGE', keys: ['url_ibge_cidade', 'url_ibge_bdg', 'url_ibge_loc', 'url_ibge_bng'] },
     { title: 'OpenStreetMap · Overpass', keys: ['url_openstreetmap_v1_nominatim', 'url_overpass_hospitais_10km', 'url_overpass_farmacias_10km', 'url_overpass_trafego', 'url_overpass_lixo'] },
-    { title: 'Alertas & riscos', keys: ['url_cptec_inpe_queimadas', 'url_nasa_eonet', 'url_reliefweb', 'url_global_flood_db', 'url_usgs_terremotos_300km'] },
-    { title: 'Território & biodiversidade', keys: ['url_opentopodata', 'url_open_elevation', 'url_gbif_biodiversidade', 'url_inaturalist', 'url_obis_marinha'] },
-    { title: 'Ambiente & sol', keys: ['url_purpleair', 'url_noise_omi', 'url_sunrise_sunset'] }
+    { title: 'Alertas & riscos', keys: ['url_cptec_inpe_queimadas'] },
+    { title: 'Território & biodiversidade', keys: ['url_opentopodata'] },
+    { title: 'Ambiente & sol', keys: ['url_sunrise_sunset'] }
   ];
 
   var SOURCE_LABELS = {
@@ -880,7 +940,6 @@
     url_clima_rs_v1_simagro_forecast: 'SIMAGRO — previsão',
     url_simagro_forecast_detailed: 'SIMAGRO — previsão detalhada',
     url_ana_hidro: 'HidroWeb — estações',
-    url_openmeteo_clima_atual: 'Clima atual',
     url_openmeteo_previsao_7d: 'Previsão 7 dias',
     url_openmeteo_qualidade_ar: 'Qualidade do ar',
     url_openmeteo_radiacao: 'Radiação solar',
@@ -898,17 +957,7 @@
     url_overpass_trafego: 'Trânsito (5 km)',
     url_overpass_lixo: 'Coleta seletiva (10 km)',
     url_cptec_inpe_queimadas: 'Focos de queimada (INPE)',
-    url_nasa_eonet: 'Eventos naturais (NASA)',
-    url_reliefweb: 'Desastres (ReliefWeb)',
-    url_global_flood_db: 'Inundações (Global Flood)',
-    url_usgs_terremotos_300km: 'Terremotos (USGS, 300 km)',
     url_opentopodata: 'Altitude (SRTM)',
-    url_open_elevation: 'Elevação',
-    url_gbif_biodiversidade: 'Biodiversidade (GBIF)',
-    url_inaturalist: 'Observações (iNaturalist)',
-    url_obis_marinha: 'Ocorrências marinhas (OBIS)',
-    url_purpleair: 'Sensores PM2,5 (PurpleAir)',
-    url_noise_omi: 'Ruído (Noise OMI)',
     url_sunrise_sunset: 'Nascer/pôr do sol'
   };
 
