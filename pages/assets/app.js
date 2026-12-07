@@ -310,7 +310,7 @@
   }
 
   function resetCards() {
-    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'territorio', 'ibge'].forEach(function (key) {
+    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro'].forEach(function (key) {
       var body = $('#card-' + key + ' .card-body');
       body.setAttribute('data-state', 'loading');
       body.innerHTML = key === 'daily'
@@ -403,38 +403,7 @@
     renderSoil(d, id);
     renderSolar(d, id);
     renderAgro(d, id);
-    renderTerritorio(d, id);
-    renderIbge(d, id);
     renderSources(d);
-  }
-
-  /* ------------------------------------------------------------------ territorio -- */
-  function renderTerritorio(d, id) {
-    var url = d.url_opentopodata;
-    if (!url) { failCard('territorio', 'Território indisponível.'); return; }
-    fetchJsonSmart(url).then(function (json) {
-      if (id !== state.requestId) return;
-      var results = Array.isArray(json.results) ? json.results : [];
-      var elev = results.length ? results[0].elevation : null;
-      setCard('territorio', '<div class="link-list"><div class="link-row"><span>Altitude (SRTM)</span><b>' + num(elev, 0) + ' m</b></div></div>');
-    }).catch(function () {
-      if (id !== state.requestId) return;
-      failCard('territorio', 'Território indisponível.');
-    });
-  }
-
-  /* ------------------------------------------------------------------ ibge -- */
-  function renderIbge(d, id) {
-    var url = d.url_ibge_loc;
-    if (!url) { failCard('ibge', 'IBGE indisponível.'); return; }
-    fetchJsonSmart(url).then(function (json) {
-      if (id !== state.requestId) return;
-      var nome = json && json.nome ? json.nome : (json && json.nome ? json.nome : '—');
-      setCard('ibge', '<div class="link-list"><div class="link-row"><span>Município</span><b>' + esc(nome) + '</b></div></div>');
-    }).catch(function () {
-      if (id !== state.requestId) return;
-      failCard('ibge', 'IBGE indisponível.');
-    });
   }
 
   /* ------------------------------------------------------------------ hero -- */
@@ -865,7 +834,6 @@
   var SOURCE_GROUPS = [
     { title: 'Clima RS · SIMAGRO · ANA', keys: ['url_clima_rs_v1_ana_cotas', 'url_ana_hidro'] },
     { title: 'Open-Meteo', keys: ['url_openmeteo_previsao_7d', 'url_openmeteo_qualidade_ar', 'url_openmeteo_radiacao', 'url_openmeteo_solo', 'url_openmeteo_agro', 'url_openmeteo_solar', 'url_openmeteo_marine'] },
-    { title: 'IBGE', keys: ['url_ibge_cidade', 'url_ibge_bdg', 'url_ibge_loc', 'url_ibge_bng'] },
     { title: 'OpenStreetMap · Overpass', keys: ['url_openstreetmap_v1_nominatim', 'url_overpass_hospitais_10km', 'url_overpass_farmacias_10km', 'url_overpass_trafego', 'url_overpass_lixo'] },
     { title: 'Alertas & riscos', keys: ['url_cptec_inpe_queimadas'] },
     { title: 'Território & biodiversidade', keys: ['url_opentopodata'] },
@@ -882,10 +850,6 @@
     url_openmeteo_agro: 'Agro (ET0)',
     url_openmeteo_solar: 'Irradiância solar',
     url_openmeteo_marine: 'Mar & ondas',
-    url_ibge_cidade: 'Perfil do município',
-    url_ibge_bdg: 'Banco de dados geográfico',
-    url_ibge_loc: 'Localidades',
-    url_ibge_bng: 'Nomes geográficos',
     url_openstreetmap_v1_nominatim: 'Nominatim',
     url_overpass_hospitais_10km: 'Hospitais (10 km)',
     url_overpass_farmacias_10km: 'Farmacias (10 km)',
