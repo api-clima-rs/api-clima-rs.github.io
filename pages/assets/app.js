@@ -315,7 +315,7 @@
   }
 
   function resetCards() {
-    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'flood', 'nasa', 'metno', '7timer', 'wttr'].forEach(function (key) {
+    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'flood', 'nasa', 'metno', 'seasonal', 'climate', 'monitorar', 'cemaden-alertas', 'cemaden-chuva'].forEach(function (key) {
       var body = $('#card-' + key + ' .card-body');
       body.setAttribute('data-state', 'loading');
       body.innerHTML = key === 'daily'
@@ -411,8 +411,11 @@
     renderFlood(d, id);
     renderNasa(d, id);
     renderMetno(d, id);
-    render7timer(d, id);
-    renderWttr(d, id);
+    renderSeasonal(d, id);
+    renderClimate(d, id);
+    renderMonitorar(d, id);
+    renderCemadenAlertas(d, id);
+    renderCemadenChuva(d, id);
     renderSources(d);
   }
 
@@ -918,49 +921,112 @@
     });
   }
 
-  /* ---------------------------------------------------------------- 7timer -- */
-  function render7timer(d, id) {
-    var url = d.url_7timer_civil;
-    if (!url) { failCard('7timer', '7Timer! indisponível.'); return; }
-    // 7timer não envia CORS; usa proxy
-    var proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
-    fetchJsonSmart(proxyUrl).then(function (json) {
+  /* ---------------------------------------------------------------- seasonal -- */
+  function renderSeasonal(d, id) {
+    var url = d.url_openmeteo_seasonal;
+    if (!url) { failCard('seasonal', 'Previsão sazonal indisponível.'); return; }
+    fetchJson(url).then(function (json) {
       if (id != null && id !== state.requestId) return;
-      var dataseries = (json && json.dataseries) || [];
-      if (!dataseries.length) { failCard('7timer', '7Timer! indisponível.'); return; }
-      var html = '<div class="agro-list">' + dataseries.slice(0, 5).map(function (ds) {
-        var date = new Date(ds.date + 'T12:00:00');
-        var label = esc(date.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''));
-        var weather = ds.weather || '—';
-        var temp = ds.temp2m || 0;
-        return '<div class="agro-row"><span>' + label + '</span><b>' + num(temp, 0) + ' <small>°C · ' + esc(weather) + '</small></b></div>';
+      var hourly = (json && json.hourly) || {};
+      var times = hourly.time || [];
+      var temps = hourly.temperature_2m || [];
+      if (!times.length) { failCard('seasonal', 'Previsão sazonal indisponível.'); return; }
+      var html = '<div class="agro-list">' + times.map(function (t, i) {
+        var date = new Date(t + 'T00:00:00');
+        var label = i === 0 ? 'Hoje' : esc(date.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''));
+        return '<div class="agro-row"><span>' + label + '</span><b>' + num(temps[i] || 0, 1) + ' <small>°C</small></b></div>';
       }).join('') + '</div>';
-      setCard('7timer', html);
+      setCard('seasonal', html);
     }).catch(function () {
       if (id != null && id !== state.requestId) return;
-      failCard('7timer', '7Timer! indisponível.');
+      failCard('seasonal', 'Previsão sazonal indisponível.');
     });
   }
 
-  /* ---------------------------------------------------------------- wttr -- */
-  function renderWttr(d, id) {
-    var url = d.url_wttr;
-    if (!url) { failCard('wttr', 'wttr.in indisponível.'); return; }
+  /* ---------------------------------------------------------------- climate -- */
+  function renderClimate(d, id) {
+    var url = d.url_openmeteo_climate;
+    if (!url) { failCard('climate', 'Projeção climática indisponível.'); return; }
     fetchJson(url).then(function (json) {
       if (id != null && id !== state.requestId) return;
-      var current = (json && json.current_condition && json.current_condition[0]) || {};
-      var temp = current.temp_C || 0;
-      var desc = (current.weatherDesc && current.weatherDesc[0] && current.weatherDesc[0].value) || '—';
-      var hum = current.humidity || 0;
-      var wind = current.windspeedKmph || 0;
-      var html = '<div class="agro-total"><span>Temperatura · wttr.in</span><b>' + num(temp, 0) + ' <small>°C</small></b></div>' +
-        '<div class="agro-list"><div class="agro-row"><span>Condição</span><b>' + esc(desc) + '</b></div>' +
-        '<div class="agro-row"><span>Umidade</span><b>' + num(hum, 0) + ' <small>%</small></b></div>' +
-        '<div class="agro-row"><span>Vento</span><b>' + num(wind, 0) + ' <small>km/h</small></b></div></div>';
-      setCard('wttr', html);
+      var daily = (json && json.daily) || {};
+      var times = daily.time || [];
+      var temps = daily.temperature_2m_max || [];
+      if (!times.length) { failCard('climate', 'Projeção climática indisponível.'); return; }
+      var html = '<div class="agro-list">' + times.map(function (t, i) {
+        var date = new Date(t + 'T00:00:00');
+        var label = esc(date.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''));
+        return '<div class="agro-row"><span>' + label + '</span><b>' + num(temps[i] || 0, 1) + ' <small>°C máx</small></b></div>';
+      }).join('') + '</div>';
+      setCard('climate', html);
     }).catch(function () {
       if (id != null && id !== state.requestId) return;
-      failCard('wttr', 'wttr.in indisponível.');
+      failCard('climate', 'Projeção climática indisponível.');
+    });
+  }
+
+  /* ---------------------------------------------------------------- monitorar -- */
+  function renderMonitorar(d, id) {
+    var url = d.url_monitorar_ar;
+    if (!url) { failCard('monitorar', 'MMA Monitorar indisponível.'); return; }
+    fetchJson(url).then(function (json) {
+      if (id != null && id !== state.requestId) return;
+      var arr = Array.isArray(json) ? json : (json && json.estacoes) || [];
+      if (!arr.length) { failCard('monitorar', 'MMA Monitorar indisponível.'); return; }
+      var est = arr[0];
+      var temp = est.temperatura || est.temp || null;
+      var chuva = est.chuva || est.precipitacao || null;
+      var html = '<div class="agro-list"><div class="agro-row"><span>Estação</span><b>' + esc(est.noEstacao || est.nome || '—') + '</b></div>' +
+        (temp != null ? '<div class="agro-row"><span>Temperatura</span><b>' + num(temp, 1) + ' <small>°C</small></b></div>' : '') +
+        (chuva != null ? '<div class="agro-row"><span>Chuva</span><b>' + num(chuva, 1) + ' <small>mm</small></b></div>' : '') +
+        '<div class="agro-row"><span>Município</span><b>' + esc((est.municipio && est.municipio.noMunicipio) || '—') + '</b></div></div>';
+      setCard('monitorar', html);
+    }).catch(function () {
+      if (id != null && id !== state.requestId) return;
+      failCard('monitorar', 'MMA Monitorar indisponível.');
+    });
+  }
+
+  /* --------------------------------------------------------------- cemaden-alertas -- */
+  function renderCemadenAlertas(d, id) {
+    var url = d.url_cemaden_alertas;
+    if (!url) { failCard('cemaden-alertas', 'CEMADEN indisponível.'); return; }
+    fetchJson(url).then(function (json) {
+      if (id != null && id !== state.requestId) return;
+      var alertas = (json && json.alertas) || [];
+      var rsAlertas = alertas.filter(function (a) { return a.uf === 'RS'; });
+      if (!rsAlertas.length) {
+        setCard('cemaden-alertas', '<div class="agro-list"><div class="agro-row"><span>Alertas RS</span><b>Nenhum</b></div></div>');
+        return;
+      }
+      var html = '<div class="agro-list">' + rsAlertas.slice(0, 5).map(function (a) {
+        return '<div class="agro-row"><span>' + esc(a.municipio || '') + '</span><b>' + esc(a.evento || '') + ' · ' + esc(a.nivel || '') + '</b></div>';
+      }).join('') + '</div>';
+      setCard('cemaden-alertas', html);
+    }).catch(function () {
+      if (id != null && id !== state.requestId) return;
+      failCard('cemaden-alertas', 'CEMADEN alertas indisponível.');
+    });
+  }
+
+  /* ---------------------------------------------------------------- cemaden-chuva -- */
+  function renderCemadenChuva(d, id) {
+    var url = d.url_cemaden_chuva_rs;
+    if (!url) { failCard('cemaden-chuva', 'CEMADEN chuva RS indisponível.'); return; }
+    fetchJson(url).then(function (json) {
+      if (id != null && id !== state.requestId) return;
+      var estacoes = Array.isArray(json) ? json : (json && json.estacoes) || [];
+      var cidade = d.atr_ibge_nome_cidade || '';
+      var est = estacoes.find(function (e) { return e.cidade && e.cidade.toUpperCase().includes(cidade.toUpperCase()); }) || estacoes[0];
+      if (!est) { failCard('cemaden-chuva', 'CEMADEN chuva RS indisponível.'); return; }
+      var acc24 = est.acc24hr || 0;
+      var html = '<div class="agro-total"><span>Chuva 24h · CEMADEN RS</span><b>' + num(acc24, 1) + ' <small>mm</small></b></div>' +
+        '<div class="agro-list"><div class="agro-row"><span>Estação</span><b>' + esc(est.nomeestacao || est.cidade || '—') + '</b></div>' +
+        '<div class="agro-row"><span>Cidade</span><b>' + esc(est.cidade || '—') + '</b></div></div>';
+      setCard('cemaden-chuva', html);
+    }).catch(function () {
+      if (id != null && id !== state.requestId) return;
+      failCard('cemaden-chuva', 'CEMADEN chuva RS indisponível.');
     });
   }
 
@@ -983,7 +1049,7 @@
     { title: 'MonitorAr · MMA', keys: ['url_monitorar_ar'] },
     { title: 'CEMADEN', keys: ['url_cemaden_alertas', 'url_cemaden_chuva_rs'] },
     { title: 'Marinha · PAM', keys: ['url_marinha_mares'] },
-    { title: 'Ambiente & sol', keys: ['url_sunrise_sunset', 'url_7timer_civil', 'url_wttr'] }
+    { title: 'Ambiente & sol', keys: ['url_sunrise_sunset'] }
   ];
 
   var SOURCE_LABELS = {
@@ -1023,8 +1089,9 @@
     url_cemaden_chuva_rs: 'Pluviômetros no RS (CEMADEN)',
     url_marinha_mares: 'Tábua de marés (Marinha/PAM)',
     url_sunrise_sunset: 'Nascer/pôr do sol',
-    url_7timer_civil: 'Previsão 7Timer!',
-    url_wttr: 'Previsão wttr.in'
+    url_monitorar_ar: 'Qualidade do ar - estações próximas (MonitorAr/MMA)',
+    url_cemaden_alertas: 'Alertas de desastres (CEMADEN)',
+    url_cemaden_chuva_rs: 'Pluviômetros no RS (CEMADEN)'
   };
 
   var SOURCE_FORMATS = {
