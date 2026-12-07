@@ -19,6 +19,8 @@ inteiramente sobre o agregador de APIs abertas — **nenhuma chave de API é nec
 - INMET
 - DEFESA-CIVIL-RS
 - RADARMETEOROLOGICO
+- SEMA-FEPAM
+- CLIMABR
 - IBGE
 - OVERPASS
 - OPENMETEO
@@ -44,6 +46,10 @@ Fontes regionais/RS repetidas em todos os municípios: **Defesa Civil RS** (mapa
 hidrometeorológico, endpoint GraphQL e documentação), **avisos INMET** (RSS nacional) e
 **alertas INMET no RS** via RadarMeteorológico. A API GraphQL da Defesa Civil aceita
 somente consultas `POST` com o texto definido na documentação oficial.
+
+As fontes **SEMA/FEPAM** (qualidade do ar, água, balneabilidade, bacia e enchente)
+e **Climabr** também são repetidas por município; as consultas ArcGIS usam as
+coordenadas ou o código IBGE de cada cidade.
 
 ## Aplicativo
 
@@ -117,6 +123,12 @@ Exemplo Response:
   "url_defesa_civil_rs_mapa": "https://redehidrometeorologica.defesacivil.rs.gov.br/Mapa",
   "url_defesa_civil_rs_api": "https://redehidrometeorologica.defesacivil.rs.gov.br/graphql",
   "url_defesa_civil_rs_docs": "https://sistemas.defesacivil.rs.gov.br/api-redehidrometeorologica",
+  "url_sema_qualidade_ar": "https://hsig.sema.rs.gov.br/arcgis/rest/services/Services/Estacoes_Qualidade__Ar/FeatureServer/29/query?where=1%3D1&geometry=-51.23019%2C-30.03283&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&distance=30000&units=esriSRUnit_Meter&outFields=*&returnGeometry=false&f=json",
+  "url_sema_rede_agua": "https://hsig.sema.rs.gov.br/arcgis/rest/services/Services/Rede_Basica_agua/FeatureServer/26/query?where=cod_ibge%3D%274314902%27&outFields=*&returnGeometry=false&f=json",
+  "url_sema_balneabilidade": "https://hsig.sema.rs.gov.br/arcgis/rest/services/Services/Pontos_de_Balneabilidade/FeatureServer/25/query?where=1%3D1&geometry=-51.23019%2C-30.03283&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&distance=30000&units=esriSRUnit_Meter&outFields=*&returnGeometry=false&f=json",
+  "url_sema_bacia_hidrografica": "https://hsig.sema.rs.gov.br/arcgis/rest/services/Services/Bacias_Hidrograficas/FeatureServer/6/query?where=1%3D1&geometry=-51.23019%2C-30.03283&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&outFields=*&returnGeometry=false&f=json",
+  "url_sema_enchente_2024": "https://hsig.sema.rs.gov.br/arcgis/rest/services/Services/ADA_Evento_2024/FeatureServer/53/query?where=cd_mun%3D4314902&outFields=*&returnGeometry=false&f=json",
+  "url_climabr": "https://climabr.app/api/rs/porto-alegre.json",
   "url_global_flood_db": "https://globalfloods.jrc.ec.europa.eu/apps/gf4s/?lon=-51.23019&lat=-30.03283",
   "url_inaturalist": "https://api.inaturalist.org/v1/observations?nelat=-30.03283&nelng=-51.23019&swlat=-30.03283&swlng=-51.23019",
   "url_usgs_terremotos_300km": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=-30.03283&longitude=-51.23019&maxradiuskm=300",

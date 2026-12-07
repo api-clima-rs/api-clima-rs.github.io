@@ -977,6 +977,8 @@
     { title: 'OpenStreetMap · Overpass', keys: ['url_openstreetmap_v1_nominatim', 'url_overpass_hospitais_10km', 'url_overpass_farmacias_10km', 'url_overpass_trafego', 'url_overpass_lixo'] },
     { title: 'Alertas & riscos', keys: ['url_cptec_inpe_queimadas', 'url_inmet_previsao', 'url_inmet_avisos_rss', 'url_radarmeteorologico_alertas'] },
     { title: 'Defesa Civil RS', keys: ['url_defesa_civil_rs_mapa', 'url_defesa_civil_rs_api', 'url_defesa_civil_rs_docs'] },
+    { title: 'SEMA/FEPAM · RS', keys: ['url_sema_qualidade_ar', 'url_sema_rede_agua', 'url_sema_balneabilidade', 'url_sema_bacia_hidrografica', 'url_sema_enchente_2024'] },
+    { title: 'Climabr', keys: ['url_climabr'] },
     { title: 'Território & biodiversidade', keys: ['url_opentopodata'] },
     { title: 'Ambiente & sol', keys: ['url_sunrise_sunset', 'url_7timer_civil', 'url_wttr'] }
   ];
@@ -1009,6 +1011,12 @@
     url_defesa_civil_rs_mapa: 'Mapa hidrometeorológico (Defesa Civil RS)',
     url_defesa_civil_rs_api: 'Endpoint GraphQL (POST)',
     url_defesa_civil_rs_docs: 'Documentação da API (Defesa Civil RS)',
+    url_sema_qualidade_ar: 'Estações de qualidade do ar (SEMA/FEPAM)',
+    url_sema_rede_agua: 'Rede de qualidade da água (SEMA/FEPAM)',
+    url_sema_balneabilidade: 'Pontos de balneabilidade (SEMA/FEPAM)',
+    url_sema_bacia_hidrografica: 'Bacia hidrográfica (SEMA/FEPAM)',
+    url_sema_enchente_2024: 'Área atingida pela enchente de 2024 (SEMA/FEPAM)',
+    url_climabr: 'Climabr (previsão, ar, dengue, reservatórios)',
     url_opentopodata: 'Altitude (SRTM)',
     url_sunrise_sunset: 'Nascer/pôr do sol',
     url_7timer_civil: 'Previsão 7Timer!',
