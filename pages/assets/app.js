@@ -315,7 +315,7 @@
   }
 
   function resetCards() {
-    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'flood', 'monitorar', 'defesa-civil'].forEach(function (key) {
+    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'flood', 'monitorar'].forEach(function (key) {
       var body = $('#card-' + key + ' .card-body');
       body.setAttribute('data-state', 'loading');
       body.innerHTML = key === 'daily'
@@ -410,7 +410,6 @@
     renderAgro(d, id);
     renderFlood(d, id);
     renderMonitorar(d, id);
-    renderDefesaCivil(d, id);
     renderSources(d);
   }
 
@@ -897,54 +896,6 @@
     });
   }
 
-  /* ---------------------------------------------------------------- defesa-civil -- */
-  function renderDefesaCivil(d, id) {
-    var lat = d.atr_cidade_lat;
-    var lon = d.atr_cidade_lon;
-    var queryStr = JSON.stringify({
-      query: 'query Tags_data { tags_data(clients: ["casa-militar-defesa-civil-rs"]) { qualle_meteorologia { codigo name { prefix general local } show timestamp position { bacia latitude longitude regiao altitude } data { rio { rio_alarmes { inundacao { ativo { value } status { value } } } rio_nome { value } rio_nivel { value } rio_nivel_tendencia { value } homologacao { relacao { valido { value } } } } chuva { acumulado { min005 { value } h001 { value } h003 { value } h006 { value } h012 { value } h024 { value } h048 { value } h168 { value } } homologacao { relacao { valido { value } } } } temperatura { atual { value } historico { diaatual { media { value } maxima { value } minima { value } } } tendencia { value } homologacao { relacao { valido { value } } } } umidade { atual { value } historico { diaatual { media { value } } } } vento { velocidade_media { value } direcao { value } homologacao { relacao { valido { value } } } } } resource { estacao { estado { manutencao { value } } } } } } proximaAtualizacaoEm }'
-    });
-    var url = 'https://redehidrometeorologica.defesacivil.rs.gov.br/graphql?query=' + encodeURIComponent(queryStr);
-    fetchJsonSmart(url).then(function (json) {
-      if (id != null && id !== state.requestId) return;
-      var stations = (json && json.data && json.data.tags_data && json.data.tags_data.qualle_meteorologia) || [];
-      if (!stations.length) { failCard('defesa-civil', 'Defesa Civil RS indisponível.'); return; }
-      var best = null;
-      var bestDist = Infinity;
-      stations.forEach(function (s) {
-        var slat = parseFloat(s.position && s.position.latitude);
-        var slon = parseFloat(s.position && s.position.longitude);
-        if (isNaN(slat) || isNaN(slon)) return;
-        var dist = haversine(lat, lon, slat, slon);
-        if (dist < bestDist) { bestDist = dist; best = s; }
-      });
-      if (!best) { failCard('defesa-civil', 'Defesa Civil RS indisponível.'); return; }
-      var data = best.data || {};
-      var rio = data.rio || {};
-      var nivel = (rio.rio_nivel && rio.rio_nivel.value) != null ? rio.rio_nivel.value : null;
-      var chuva = (data.chuva && data.chuva.acumulado && data.chuva.acumulado.h024) != null ? data.chuva.acumulado.h024.value : null;
-      var temp = (data.temperatura && data.temperatura.atual) != null ? data.temperatura.atual.value : null;
-      var umid = (data.umidade && data.umidade.atual) != null ? data.umidade.atual.value : null;
-      var vento = (data.vento && data.vento.velocidade_media) != null ? data.vento.velocidade_media.value : null;
-      var timestamp = best.timestamp || '';
-      var nome = (best.name && best.name.local) || best.codigo || 'Estação';
-      var html = '<div class="agro-list"><div class="agro-row"><span>Estação</span><b>' + esc(nome) + '</b></div>' +
-        '<div class="agro-row"><span>Código</span><b>' + esc(best.codigo || '—') + '</b></div>' +
-        '<div class="agro-row"><span>Bacia</span><b>' + esc((best.position && best.position.bacia) || '—') + '</b></div>' +
-        (nivel != null ? '<div class="agro-row"><span>Nível do rio</span><b>' + num(nivel, 2) + ' <small>m</small></b></div>' : '') +
-        (chuva != null ? '<div class="agro-row"><span>Chuva 24h</span><b>' + num(chuva, 1) + ' <small>mm</small></b></div>' : '') +
-        (temp != null ? '<div class="agro-row"><span>Temperatura</span><b>' + num(temp, 1) + ' <small>°C</small></b></div>' : '') +
-        (umid != null ? '<div class="agro-row"><span>Umidade</span><b>' + num(umid, 1) + ' <small>%</small></b></div>' : '') +
-        (vento != null ? '<div class="agro-row"><span>Vento</span><b>' + num(vento, 1) + ' <small>m/s</small></b></div>' : '') +
-        '<div class="agro-row"><span>Medido em</span><b>' + esc(String(timestamp || '').replace('T', ' ')) + '</b></div>' +
-        '</div>';
-      setCard('defesa-civil', html);
-    }).catch(function () {
-      if (id != null && id !== state.requestId) return;
-      failCard('defesa-civil', 'Defesa Civil RS indisponível.');
-    });
-  }
-
   function metricCell(label, value, unit) {
     return '<div class="metric-cell"><span>' + esc(label) + '</span><b>' + value + ' <small>' + esc(unit) + '</small></b></div>';
   }
@@ -955,7 +906,6 @@
     { title: 'Open-Meteo', keys: ['url_openmeteo_previsao_7d', 'url_openmeteo_qualidade_ar', 'url_openmeteo_radiacao', 'url_openmeteo_solo', 'url_openmeteo_agro', 'url_openmeteo_solar', 'url_openmeteo_marine', 'url_openmeteo_flood', 'url_openmeteo_ensemble'] },
     { title: 'OpenStreetMap', keys: ['url_openstreetmap_v1_nominatim'] },
     { title: 'Alertas & riscos', keys: ['url_inmet_previsao', 'url_inmet_avisos_rss', 'url_radarmeteorologico_alertas'] },
-    { title: 'Defesa Civil RS', keys: ['url_defesa_civil_rs_mapa', 'url_defesa_civil_rs_api', 'url_defesa_civil_rs_docs'] },
     { title: 'SEMA/FEPAM · RS', keys: ['url_sema_qualidade_ar', 'url_sema_rede_agua', 'url_sema_balneabilidade', 'url_sema_bacia_hidrografica', 'url_sema_enchente_2024'] },
     { title: 'Climabr', keys: ['url_climabr'] },
     { title: 'INPE / CPTEC', keys: ['url_cptec_inpe_previsao', 'url_cptec_inpe_ondas', 'url_cptec_inpe_queimadas'] },
@@ -980,9 +930,6 @@
     url_inmet_previsao: 'Previsão por município (INMET)',
     url_inmet_avisos_rss: 'Avisos meteorológicos (INMET, RSS)',
     url_radarmeteorologico_alertas: 'Alertas INMET no RS (RadarMeteorológico)',
-    url_defesa_civil_rs_mapa: 'Mapa hidrometeorológico (Defesa Civil RS)',
-    url_defesa_civil_rs_api: 'Endpoint GraphQL (POST)',
-    url_defesa_civil_rs_docs: 'Documentação da API (Defesa Civil RS)',
     url_sema_qualidade_ar: 'Estações de qualidade do ar (SEMA/FEPAM)',
     url_sema_rede_agua: 'Rede de qualidade da água (SEMA/FEPAM)',
     url_sema_balneabilidade: 'Pontos de balneabilidade (SEMA/FEPAM)',
@@ -998,9 +945,6 @@
   };
 
   var SOURCE_FORMATS = {
-    url_defesa_civil_rs_mapa: 'MAPA',
-    url_defesa_civil_rs_api: 'POST',
-    url_defesa_civil_rs_docs: 'DOCS',
     url_inmet_avisos_rss: 'RSS',
     url_cptec_inpe_previsao: 'XML',
     url_cptec_inpe_ondas: 'XML',
