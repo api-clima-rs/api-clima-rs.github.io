@@ -844,8 +844,8 @@
       if (id != null && id !== state.requestId) return;
       var current = (json && json.current) || {};
       var vis = current.visibility;
-      if (vis == null) { failCard('visibilidade', 'Visibilidade indisponível.'); return; }
-      var when = c.time ? esc(String(c.time).replace('T', ' ')) : '';
+      if (vis == null) { failCard('visibilidade', 'Visibilidade indisponÃ­vel.'); return; }
+      var when = current.time ? esc(String(current.time).replace('T', ' ')) : '';
       setCard('visibilidade',
         '<div class="metric-grid">' +
           metricCell('Visibilidade', num(vis, 0), 'm') +
@@ -865,8 +865,8 @@
       if (id != null && id !== state.requestId) return;
       var current = (json && json.current) || {};
       var pressure = current.surface_pressure || current.pressure_msl;
-      if (pressure == null) { failCard('pressao', 'Pressão indisponível.'); return; }
-      var when = c.time ? esc(String(c.time).replace('T', ' ')) : '';
+      if (pressure == null) { failCard('pressao', 'PressÃ£o atmosfÃ©rica indisponÃ­vel.'); return; }
+      var when = current.time ? esc(String(current.time).replace('T', ' ')) : '';
       setCard('pressao',
         '<div class="metric-grid">' +
           metricCell('Pressão', num(pressure, 0), 'hPa') +
