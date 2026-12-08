@@ -910,7 +910,9 @@
     { title: 'Climabr', keys: ['url_climabr'] },
     { title: 'INPE / CPTEC', keys: ['url_cptec_inpe_previsao', 'url_cptec_inpe_ondas', 'url_cptec_inpe_queimadas'] },
     { title: 'MonitorAr · MMA', keys: ['url_monitorar_ar'] },
+    { title: 'CEMADEN', keys: ['url_cemaden_alertas', 'url_cemaden_chuva_rs'] },
     { title: 'Marinha · PAM', keys: ['url_marinha_mares'] },
+    { title: 'IOC · Nível do mar', keys: ['url_ioc_nivel_mar'] },
     { title: 'Ambiente & sol', keys: ['url_sunrise_sunset'] }
   ];
 
@@ -940,7 +942,10 @@
     url_cptec_inpe_ondas: 'Ondas e agitação do mar (CPTEC/INPE)',
     url_cptec_inpe_queimadas: 'Focos de queimadas - CSV diário (INPE)',
     url_monitorar_ar: 'Qualidade do ar - estações próximas (MonitorAr/MMA)',
+    url_cemaden_alertas: 'Alertas de desastres (CEMADEN)',
+    url_cemaden_chuva_rs: 'Pluviômetros no RS (CEMADEN)',
     url_marinha_mares: 'Tábua de marés (Marinha/PAM)',
+    url_ioc_nivel_mar: 'Nível do mar - estação mais próxima (IOC/UNESCO)',
     url_sunrise_sunset: 'Nascer/pôr do sol'
   };
 
@@ -952,7 +957,8 @@
     url_monitorar_ar: 'JSON',
     url_cemaden_alertas: 'JSON',
     url_cemaden_chuva_rs: 'JSON',
-    url_marinha_mares: 'APP'
+    url_marinha_mares: 'APP',
+    url_ioc_nivel_mar: 'JSON'
   };
 
   function renderSources(d) {

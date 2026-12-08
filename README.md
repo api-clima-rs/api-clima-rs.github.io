@@ -19,6 +19,7 @@ inteiramente sobre o agregador de APIs abertas — **nenhuma chave de API é nec
 - MONITORAR-MMA
 - CEMADEN
 - MARINHA-PAM
+- IOC-NIVEL-MAR
 - OPENMETEO
 - MET-NORWAY
 - NASA-POWER
@@ -42,6 +43,10 @@ municípios litorâneos), **MonitorAr/MMA** (qualidade do ar por coordenada),
 **CEMADEN** (alertas de desastres e pluviômetros do RS) e **Marinha/PAM** (tábuas
 de marés) também são abertas e sem chave. Os links do CEMADEN e da Marinha são
 estaduais/nacionais e se repetem em todos os municípios.
+
+O nível do mar em tempo quase real é exposto pela rede IOC/UNESCO Sea Level
+Station Monitoring Facility (sem chave). Cada município recebe a estação RS mais
+próxima (`rig2` Rio Grande, `sjno` São José do Norte ou `trai` Tramandaí).
 
 ## Aplicativo
 
@@ -114,6 +119,7 @@ Exemplo Response:
   "url_cemaden_alertas": "https://painelalertas.cemaden.gov.br/wsAlertas2",
   "url_cemaden_chuva_rs": "https://resources.cemaden.gov.br/graficos/interativo/getJson2.php?uf=RS",
   "url_marinha_mares": "https://pam.marinha.mil.br/#tabua-mares",
+  "url_ioc_nivel_mar": "http://www.ioc-sealevelmonitoring.org/service.php?query=data&code=trai&format=json",
   "url_inmet_previsao": "https://apiprevmet3.inmet.gov.br/previsao/4314902",
   "url_inmet_avisos_rss": "https://apiprevmet3.inmet.gov.br/avisos/rss",
   "url_radarmeteorologico_alertas": "https://radarmeteorologico.com.br/api/v1/alertas?uf=RS",
