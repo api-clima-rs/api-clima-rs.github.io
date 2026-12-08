@@ -91,13 +91,14 @@ abertas e **não exigem chave de API** (algumas podem impor CORS/rate limit no n
 |---|---|---|---|
 | Identificação / geo | IBGE (cidades, localidades, BDG, BNG, HidroWeb) | `url_ibge_*`, `url_ana_hidro` | Por código IBGE / município |
 | Clima RS / ANA | Clima RS (proxy ANA cotas) | `url_clima_rs_v1_ana_cotas` | Por município (cotas de rios) |
+| Hidrologia / estações | SNIRH/ANA (ArcGIS, estações próximas) | `url_snirh_estacoes_fluviometricas`, `url_snirh_estacoes_pluviometricas`, `url_snirh_estacoes_qualidade_agua` | Por lat/lon + raio (30/50 km), estações fluviométricas, pluviométricas e de qualidade da água |
 | Clima / previsão | Open-Meteo Forecast | `url_openmeteo_previsao_7d`, `url_openmeteo_radiacao`, `url_openmeteo_solo`, `url_openmeteo_agro`, `url_openmeteo_solar`, `url_openmeteo_marine`, `url_openmeteo_flood`, `url_openmeteo_ensemble`, `url_openmeteo_seasonal`, `url_openmeteo_climate`, `url_openmeteo_visibilidade_pressao` | Por lat/lon (previsão, solo, agro, mar, enchentes, ensemble, sazonal, clima, visibilidade/pressão) |
 | Qualidade do ar / pólen | Open-Meteo Air Quality | `url_openmeteo_qualidade_ar`, `url_openmeteo_polen` | Por lat/lon. *Pólen: cobertura principalmente Europa; no RS pode retornar `null`* |
 | Tempo atual (modelos) | 7Timer, MET Norway, wttr.in | `url_7timer_civil`, `url_metno_locationforecast`, `url_wttr` | Por lat/lon |
 | Radiação/energia | NASA POWER | `url_nasa_power_daily` | Por lat/lon (série diária) |
 | Mapas / geocodificação | OpenStreetMap Nominatim, Overpass | `url_openstreetmap_v1_nominatim`, `url_overpass_*` | Por nome / bbox-raio (lat/lon) |
 | Elevação / terreno | OpenTopoData, Open-Elevation | `url_opentopodata`, `url_open_elevation` | Por lat/lon |
-| Alertas / riscos | INMET (previsão/avisos RSS) | `url_inmet_previsao`, `url_inmet_avisos_rss` | Previsão por geocode IBGE; avisos RSS nacional |
+| Alertas / riscos / observação | INMET (previsão, avisos, estação próxima) | `url_inmet_previsao`, `url_inmet_avisos_rss`, `url_inmet_avisos_ativos`, `url_inmet_estacao_proxima` | Previsão por geocode IBGE; avisos RSS/JSON nacionais; observação atual da estação automática mais próxima (por geocode) |
 | Defesa Civil RS | Rede Hidrometeorológica RS | `url_defesa_civil_rs_*` | Estadual (repetido por município) |
 | SEMA/FEPAM (RS) | ArcGIS SEMA/RS | `url_sema_qualidade_ar`, `url_sema_rede_agua`, `url_sema_balneabilidade`, `url_sema_bacia_hidrografica`, `url_sema_enchente_2024` | Por lat/lon ou código IBGE |
 | INPE / CPTEC | Previsão 7 dias, ondas, queimadas | `url_cptec_inpe_previsao`, `url_cptec_inpe_ondas`, `url_cptec_inpe_queimadas` | Previsão por ID/lat-lon (463 IDs + 33 lat/lon); ondas só no litoral (15 cidades); queimadas CSV diário Brasil |
@@ -190,7 +191,12 @@ abertas e **não exigem chave de API** (algumas podem impor CORS/rate limit no n
   "url_openmeteo_polen": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=-30.03283&longitude=-51.23019&hourly=alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen&forecast_days=3&timezone=auto",
   "url_openmeteo_visibilidade_pressao": "https://api.open-meteo.com/v1/forecast?latitude=-30.03283&longitude=-51.23019&hourly=visibility,surface_pressure,pressure_msl&current=visibility,surface_pressure,pressure_msl&forecast_days=2&timezone=auto",
   "url_iss_posicao": "https://api.wheretheiss.at/v1/satellites/25544",
-  "url_nasa_fireballs": "https://ssd-api.jpl.nasa.gov/fireball.api?limit=20"
+  "url_nasa_fireballs": "https://ssd-api.jpl.nasa.gov/fireball.api?limit=20",
+  "url_inmet_estacao_proxima": "https://apiprevmet3.inmet.gov.br/estacao/proxima/4314902",
+  "url_inmet_avisos_ativos": "https://apiprevmet3.inmet.gov.br/avisos/ativos",
+  "url_snirh_estacoes_fluviometricas": "https://portal1.snirh.gov.br/server/rest/services/dados_abertos/Estacao_Fluviometrica/MapServer/0/query?where=1%3D1&geometry=-51.23019%2C-30.03283&geometryType=esriGeometryPoint&inSR=4326&distance=30000&units=esriSRUnit_Meter&outFields=CODIGO,NOME,ESTADONOME,LATITUDE,LONGITUDE,OPERANDO&returnGeometry=false&f=json&resultRecordCount=10",
+  "url_snirh_estacoes_pluviometricas": "https://portal1.snirh.gov.br/server/rest/services/dados_abertos/Estacao_Pluviometrica/MapServer/0/query?where=1%3D1&geometry=-51.23019%2C-30.03283&geometryType=esriGeometryPoint&inSR=4326&distance=30000&units=esriSRUnit_Meter&outFields=CODIGO,NOME,ESTADONOME,LATITUDE,LONGITUDE,OPERANDO&returnGeometry=false&f=json&resultRecordCount=10",
+  "url_snirh_estacoes_qualidade_agua": "https://portal1.snirh.gov.br/server/rest/services/dados_abertos/Estacao_de_Qualidade_de_Agua/MapServer/0/query?where=1%3D1&geometry=-51.23019%2C-30.03283&geometryType=esriGeometryPoint&inSR=4326&distance=50000&units=esriSRUnit_Meter&outFields=CODIGO,NOME,ESTADONOME,LATITUDE,LONGITUDE,OPERANDO&returnGeometry=false&f=json&resultRecordCount=10"
 }
 ```
 

@@ -905,8 +905,10 @@
   /* --------------------------------------------------------------- sources -- */
   var SOURCE_GROUPS = [
     { title: 'Clima RS · ANA', keys: ['url_clima_rs_v1_ana_cotas', 'url_ana_hidro'] },
+    { title: 'SNIRH · ANA (estações)', keys: ['url_snirh_estacoes_fluviometricas', 'url_snirh_estacoes_pluviometricas', 'url_snirh_estacoes_qualidade_agua'] },
     { title: 'Open-Meteo', keys: ['url_openmeteo_previsao_7d', 'url_openmeteo_qualidade_ar', 'url_openmeteo_radiacao', 'url_openmeteo_solo', 'url_openmeteo_agro', 'url_openmeteo_solar', 'url_openmeteo_marine', 'url_openmeteo_flood', 'url_openmeteo_ensemble'] },
     { title: 'OpenStreetMap', keys: ['url_openstreetmap_v1_nominatim'] },
+    { title: 'INMET', keys: ['url_inmet_estacao_proxima', 'url_inmet_avisos_rss', 'url_inmet_avisos_ativos'] },
     { title: 'SEMA/FEPAM · RS', keys: ['url_sema_qualidade_ar', 'url_sema_rede_agua', 'url_sema_balneabilidade', 'url_sema_bacia_hidrografica', 'url_sema_enchente_2024'] },
     { title: 'Climabr', keys: ['url_climabr'] },
     { title: 'INPE / CPTEC', keys: ['url_cptec_inpe_previsao', 'url_cptec_inpe_ondas', 'url_cptec_inpe_queimadas'] },
@@ -921,6 +923,9 @@
   var SOURCE_LABELS = {
     url_clima_rs_v1_ana_cotas: 'Cotas de rios (ANA)',
     url_ana_hidro: 'HidroWeb - estações',
+    url_snirh_estacoes_fluviometricas: 'Estações fluviométricas próximas (SNIRH)',
+    url_snirh_estacoes_pluviometricas: 'Estações pluviométricas próximas (SNIRH)',
+    url_snirh_estacoes_qualidade_agua: 'Estações de qualidade da água próximas (SNIRH)',
     url_openmeteo_previsao_7d: 'Previsão 7 dias',
     url_openmeteo_qualidade_ar: 'Qualidade do ar',
     url_openmeteo_radiacao: 'Radiação solar',
@@ -932,6 +937,8 @@
     url_openmeteo_ensemble: 'Ensemble de modelos',
     url_openstreetmap_v1_nominatim: 'Nominatim',
     url_inmet_avisos_rss: 'Avisos meteorológicos (INMET, RSS)',
+    url_inmet_avisos_ativos: 'Alertas meteorológicos ativos (INMET, JSON)',
+    url_inmet_estacao_proxima: 'Estação INMET mais próxima (observação atual)',
     url_radarmeteorologico_alertas: 'Alertas INMET no RS (RadarMeteorológico)',
     url_sema_qualidade_ar: 'Estações de qualidade do ar (SEMA/FEPAM)',
     url_sema_rede_agua: 'Rede de qualidade da água (SEMA/FEPAM)',
@@ -954,6 +961,11 @@
 
   var SOURCE_FORMATS = {
     url_inmet_avisos_rss: 'RSS',
+    url_inmet_avisos_ativos: 'JSON',
+    url_inmet_estacao_proxima: 'JSON',
+    url_snirh_estacoes_fluviometricas: 'JSON',
+    url_snirh_estacoes_pluviometricas: 'JSON',
+    url_snirh_estacoes_qualidade_agua: 'JSON',
     url_cptec_inpe_previsao: 'XML',
     url_cptec_inpe_ondas: 'XML',
     url_cptec_inpe_queimadas: 'CSV',
