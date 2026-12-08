@@ -105,6 +105,7 @@ abertas e **não exigem chave de API** (algumas podem impor CORS/rate limit no n
 | Qualidade do ar | MonitorAr (MMA) | `url_monitorar_ar` | Estações próximas por lat/lon (pode retornar lista vazia) |
 | Desastres / chuva | CEMADEN | `url_cemaden_alertas`, `url_cemaden_chuva_rs` | Nacional/RS (repetido por município) |
 | Marés / nível do mar | Marinha (PAM) + IOC/UNESCO | `url_marinha_mares`, `url_ioc_nivel_mar` | Marinha: tábua de marés (RS/Rio Grande, app); IOC: nível do mar em tempo quase real, estação RS mais próxima (`rig2`/`sjno`/`trai`) |
+| Mapas / imagens | CPTEC/INPE Nowcasting (mapas Brasil) | `url_cptec_nowcasting_chuva_intensa_24h_png`, `url_cptec_nowcasting_chuva_intensa_24h_tif`, `url_cptec_nowcasting_chuva_intensa_48h_png`, `url_cptec_nowcasting_chuva_intensa_48h_tif`, `url_cptec_nowcasting_tempo_severo_24h_png`, `url_cptec_nowcasting_tempo_severo_24h_tif`, `url_cptec_nowcasting_tempo_severo_48h_png`, `url_cptec_nowcasting_tempo_severo_48h_tif` | Nacional (PNG/GeoTIFF; RS visível no mapa) — chuva intensa e tempo severo/tempestades (24h/48h) |
 | Ambiente / sol | Sunrise-Sunset | `url_sunrise_sunset` | Por lat/lon |
 | Biodiversidade / ambiente | GBIF, iNaturalist, OBIS | `url_gbif_biodiversidade`, `url_inaturalist`, `url_obis_marinha` | Por lat/lon/raio ou bbox |
 | Sismos / eventos | USGS Earthquakes, NASA EONET | `url_usgs_terremotos_300km`, `url_nasa_eonet` | Por lat/lon (raio/bbox) |
@@ -196,7 +197,15 @@ abertas e **não exigem chave de API** (algumas podem impor CORS/rate limit no n
   "url_inmet_avisos_ativos": "https://apiprevmet3.inmet.gov.br/avisos/ativos",
   "url_snirh_estacoes_fluviometricas": "https://portal1.snirh.gov.br/server/rest/services/dados_abertos/Estacao_Fluviometrica/MapServer/0/query?where=1%3D1&geometry=-51.23019%2C-30.03283&geometryType=esriGeometryPoint&inSR=4326&distance=30000&units=esriSRUnit_Meter&outFields=CODIGO,NOME,ESTADONOME,LATITUDE,LONGITUDE,OPERANDO&returnGeometry=false&f=json&resultRecordCount=10",
   "url_snirh_estacoes_pluviometricas": "https://portal1.snirh.gov.br/server/rest/services/dados_abertos/Estacao_Pluviometrica/MapServer/0/query?where=1%3D1&geometry=-51.23019%2C-30.03283&geometryType=esriGeometryPoint&inSR=4326&distance=30000&units=esriSRUnit_Meter&outFields=CODIGO,NOME,ESTADONOME,LATITUDE,LONGITUDE,OPERANDO&returnGeometry=false&f=json&resultRecordCount=10",
-  "url_snirh_estacoes_qualidade_agua": "https://portal1.snirh.gov.br/server/rest/services/dados_abertos/Estacao_de_Qualidade_de_Agua/MapServer/0/query?where=1%3D1&geometry=-51.23019%2C-30.03283&geometryType=esriGeometryPoint&inSR=4326&distance=50000&units=esriSRUnit_Meter&outFields=CODIGO,NOME,ESTADONOME,LATITUDE,LONGITUDE,OPERANDO&returnGeometry=false&f=json&resultRecordCount=10"
+  "url_snirh_estacoes_qualidade_agua": "https://portal1.snirh.gov.br/server/rest/services/dados_abertos/Estacao_de_Qualidade_de_Agua/MapServer/0/query?where=1%3D1&geometry=-51.23019%2C-30.03283&geometryType=esriGeometryPoint&inSR=4326&distance=50000&units=esriSRUnit_Meter&outFields=CODIGO,NOME,ESTADONOME,LATITUDE,LONGITUDE,OPERANDO&returnGeometry=false&f=json&resultRecordCount=10",
+  "url_cptec_nowcasting_chuva_intensa_24h_png": "https://sftp.cptec.inpe.br/nowcasting/DADOS/previsoes/chuva_intensa_24h.png",
+  "url_cptec_nowcasting_chuva_intensa_24h_tif": "https://sftp.cptec.inpe.br/nowcasting/DADOS/previsoes/Chuva_intensa_24h.tif",
+  "url_cptec_nowcasting_chuva_intensa_48h_png": "https://sftp.cptec.inpe.br/nowcasting/DADOS/previsoes/chuva_intensa_48h.png",
+  "url_cptec_nowcasting_chuva_intensa_48h_tif": "https://sftp.cptec.inpe.br/nowcasting/DADOS/previsoes/Chuva_intensa_48h.tif",
+  "url_cptec_nowcasting_tempo_severo_24h_png": "https://sftp.cptec.inpe.br/nowcasting/DADOS/previsoes/tempo_severo_24h.png",
+  "url_cptec_nowcasting_tempo_severo_24h_tif": "https://sftp.cptec.inpe.br/nowcasting/DADOS/previsoes/tempo_severo_24h.tif",
+  "url_cptec_nowcasting_tempo_severo_48h_png": "https://sftp.cptec.inpe.br/nowcasting/DADOS/previsoes/tempo_severo_48h.png",
+  "url_cptec_nowcasting_tempo_severo_48h_tif": "https://sftp.cptec.inpe.br/nowcasting/DADOS/previsoes/tempo_severo_48h.tif"
 }
 ```
 
