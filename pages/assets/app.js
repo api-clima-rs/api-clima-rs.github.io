@@ -315,7 +315,7 @@
   }
 
   function resetCards() {
-    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'flood', 'monitorar'].forEach(function (key) {
+    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'flood', 'monitorar', 'visibilidade', 'pressao'].forEach(function (key) {
       var body = $('#card-' + key + ' .card-body');
       body.setAttribute('data-state', 'loading');
       body.innerHTML = key === 'daily'
@@ -408,6 +408,8 @@
     renderSoil(d, id);
     renderSolar(d, id);
     renderAgro(d, id);
+    renderVisibility(d, id);
+    renderPressao(d, id);
     renderFlood(d, id);
     renderMonitorar(d, id);
     renderSources(d);
@@ -810,6 +812,7 @@
   }
 
   /* ------------------------------------------------------------------ agro -- */
+    /* -------------------------------------------------------------- agro -- */
   function renderAgro(d, id) {
     var url = d.url_openmeteo_agro;
     if (!url) { failCard('agro', 'ET0 indisponível.'); return; }
@@ -833,10 +836,49 @@
     });
   }
 
-  /* --------------------------------------------------------------- pollen -- */
+  /* ------------------------------------------------------------- visibility -- */
+  function renderVisibility(d, id) {
+    var url = d.url_openmeteo_visibilidade_pressao;
+    if (!url) { failCard('visibilidade', 'Visibilidade indisponível.'); return; }
+    fetchJson(url).then(function (json) {
+      if (id != null && id !== state.requestId) return;
+      var current = (json && json.current) || {};
+      var vis = current.visibility;
+      if (vis == null) { failCard('visibilidade', 'Visibilidade indisponível.'); return; }
+      var when = c.time ? esc(String(c.time).replace('T', ' ')) : '';
+      setCard('visibilidade',
+        '<div class="metric-grid">' +
+          metricCell('Visibilidade', num(vis, 0), 'm') +
+        '</div>' +
+        (when ? '<p class="card-note">Atualizado ' + when + '</p>' : ''));
+    }).catch(function () {
+      if (id != null && id !== state.requestId) return;
+      failCard('visibilidade', 'Visibilidade indisponível.');
+    });
+  }
 
-  /* --------------------------------------------------------------- flood -- */
-  function renderFlood(d, id) {
+  /* ------------------------------------------------------------- pressure -- */
+  function renderPressao(d, id) {
+    var url = d.url_openmeteo_visibilidade_pressao;
+    if (!url) { failCard('pressao', 'Pressão indisponível.'); return; }
+    fetchJson(url).then(function (json) {
+      if (id != null && id !== state.requestId) return;
+      var current = (json && json.current) || {};
+      var pressure = current.surface_pressure || current.pressure_msl;
+      if (pressure == null) { failCard('pressao', 'Pressão indisponível.'); return; }
+      var when = c.time ? esc(String(c.time).replace('T', ' ')) : '';
+      setCard('pressao',
+        '<div class="metric-grid">' +
+          metricCell('Pressão', num(pressure, 0), 'hPa') +
+        '</div>' +
+        (when ? '<p class="card-note">Atualizado ' + when + '</p>' : ''));
+    }).catch(function () {
+      if (id != null && id !== state.requestId) return;
+      failCard('pressao', 'Pressão atmosférica indisponível.');
+    });
+  }
+
+  /* --------------------------------------------------------------- flood -- */function renderFlood(d, id) {
     var url = d.url_openmeteo_flood;
     if (!url) { failCard('flood', 'Vazão indisponível.'); return; }
     fetchJson(url).then(function (json) {
@@ -906,7 +948,7 @@
   var SOURCE_GROUPS = [
     { title: 'Clima RS · ANA', keys: ['url_clima_rs_v1_ana_cotas', 'url_ana_hidro'] },
     { title: 'SNIRH · ANA (estações)', keys: ['url_snirh_estacoes_fluviometricas', 'url_snirh_estacoes_pluviometricas', 'url_snirh_estacoes_qualidade_agua'] },
-    { title: 'Open-Meteo', keys: ['url_openmeteo_previsao_7d', 'url_openmeteo_qualidade_ar', 'url_openmeteo_radiacao', 'url_openmeteo_solo', 'url_openmeteo_agro', 'url_openmeteo_solar', 'url_openmeteo_marine', 'url_openmeteo_flood', 'url_openmeteo_ensemble'] },
+    { title: 'Open-Meteo', keys: ['url_openmeteo_previsao_7d', 'url_openmeteo_qualidade_ar', 'url_openmeteo_radiacao', 'url_openmeteo_solo', 'url_openmeteo_agro', 'url_openmeteo_solar', 'url_openmeteo_marine', 'url_openmeteo_flood', 'url_openmeteo_ensemble', 'url_openmeteo_visibilidade_pressao'] },
     { title: 'OpenStreetMap', keys: ['url_openstreetmap_v1_nominatim'] },
     { title: 'INMET', keys: ['url_inmet_estacao_proxima', 'url_inmet_avisos_rss', 'url_inmet_avisos_ativos'] },
     { title: 'SEMA/FEPAM · RS', keys: ['url_sema_qualidade_ar', 'url_sema_rede_agua', 'url_sema_balneabilidade', 'url_sema_bacia_hidrografica', 'url_sema_enchente_2024'] },
@@ -933,6 +975,7 @@
     url_openmeteo_agro: 'Agro (ET0)',
     url_openmeteo_solar: 'Irradiância solar',
     url_openmeteo_marine: 'Mar & ondas',
+    url_openmeteo_visibilidade_pressao: 'Visibilidade e Pressão',
     url_openmeteo_flood: 'Vazão de rios (GloFAS)',
     url_openmeteo_ensemble: 'Ensemble de modelos',
     url_openstreetmap_v1_nominatim: 'Nominatim',
@@ -1077,3 +1120,8 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
+
+
+
+
+
