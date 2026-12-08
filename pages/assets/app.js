@@ -840,7 +840,7 @@
   function renderPollen(d, id) {
     var url = d.url_openmeteo_polen;
     if (!url) { failCard('pollen', 'Polen indisponível.'); return; }
-    fetchJson(url).then(function (json) {
+    fetchJsonSmart(url).then(function (json) {
       if (id != null && id !== state.requestId) return;
       var hourly = (json && json.hourly) || {};
       var times = hourly.time || [];
@@ -869,7 +869,7 @@
   function renderVisibilidade(d, id) {
     var url = d.url_openmeteo_visibilidade_pressao;
     if (!url) { failCard('visibilidade', 'Visibilidade indisponível.'); return; }
-    fetchJson(url).then(function (json) {
+    fetchJsonSmart(url).then(function (json) {
       if (id != null && id !== state.requestId) return;
       var current = (json && json.current) || {};
       var vis = current.visibility;
@@ -890,7 +890,7 @@
   function renderInmet(d, id) {
     var url = d.url_inmet_previsao;
     if (!url) { failCard('inmet', 'INMET indisponível.'); return; }
-    fetchJson(url).then(function (json) {
+    fetchJsonSmart(url).then(function (json) {
       if (id != null && id !== state.requestId) return;
       // INMET returns an array of daily forecasts
       var arr = Array.isArray(json) ? json : (json && json.data) || [];

@@ -20,7 +20,9 @@ inteiramente sobre o agregador de APIs abertas — **nenhuma chave de API é nec
 - CEMADEN
 - MARINHA-PAM
 - IOC-NIVEL-MAR
-- OPENMETEO
+- OPENMETEO (previsão, ar, solo/agro, mar, enchentes, ensemble, visibilidade/pressão, pólen)
+- WHERETHEISS
+- NASA-CNEOS
 - MET-NORWAY
 - NASA-POWER
 - 7TIMER
@@ -47,6 +49,12 @@ estaduais/nacionais e se repetem em todos os municípios.
 O nível do mar em tempo quase real é exposto pela rede IOC/UNESCO Sea Level
 Station Monitoring Facility (sem chave). Cada município recebe a estação RS mais
 próxima (`rig2` Rio Grande, `sjno` São José do Norte ou `trai` Tramandaí).
+
+Também são incluídas, por município (lat/lon) e sem chave, as variáveis de
+visibilidade e pressão atmosférica do Open-Meteo, além do endpoint de pólen do
+Open-Meteo (cobertura de pólen principalmente na Europa; no RS os valores podem
+vir nulos). Links globais (repetidos em todos os municípios): posição da ISS em
+tempo real (Where the ISS at?) e bólidos/meteoros (NASA/JPL CNEOS Fireball API).
 
 ## Aplicativo
 
@@ -120,6 +128,10 @@ Exemplo Response:
   "url_cemaden_chuva_rs": "https://resources.cemaden.gov.br/graficos/interativo/getJson2.php?uf=RS",
   "url_marinha_mares": "https://pam.marinha.mil.br/#tabua-mares",
   "url_ioc_nivel_mar": "http://www.ioc-sealevelmonitoring.org/service.php?query=data&code=trai&format=json",
+  "url_openmeteo_visibilidade_pressao": "https://api.open-meteo.com/v1/forecast?latitude=-30.03283&longitude=-51.23019&hourly=visibility,surface_pressure,pressure_msl&current=visibility,surface_pressure,pressure_msl&forecast_days=2&timezone=auto",
+  "url_openmeteo_polen": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=-30.03283&longitude=-51.23019&hourly=alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen&forecast_days=3&timezone=auto",
+  "url_iss_posicao": "https://api.wheretheiss.at/v1/satellites/25544",
+  "url_nasa_fireballs": "https://ssd-api.jpl.nasa.gov/fireball.api?limit=20",
   "url_inmet_previsao": "https://apiprevmet3.inmet.gov.br/previsao/4314902",
   "url_inmet_avisos_rss": "https://apiprevmet3.inmet.gov.br/avisos/rss",
   "url_radarmeteorologico_alertas": "https://radarmeteorologico.com.br/api/v1/alertas?uf=RS",
