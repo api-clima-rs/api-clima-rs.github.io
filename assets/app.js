@@ -54,7 +54,7 @@
   function fetchJson(url, timeoutMs) {
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs || 14000) : null;
-    return fetch(url, { signal: controller ? controller.signal : undefined, headers: { Accept: 'application/json', 'User-Agent': 'ClimaRS/1.0' } })
+    return fetch(url, { signal: controller ? controller.signal : undefined, headers: { Accept: 'application/json' } })
       .then(function (response) {
         if (!response.ok) throw new Error('HTTP ' + response.status);
         return response.json();
