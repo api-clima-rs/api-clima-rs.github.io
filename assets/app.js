@@ -317,6 +317,7 @@
   function resetCards() {
     ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'flood', 'monitorar', 'visibilidade', 'pressao'].forEach(function (key) {
       var body = $('#card-' + key + ' .card-body');
+      if (!body) return;
       body.setAttribute('data-state', 'loading');
       body.innerHTML = key === 'daily'
         ? '<div class="skeleton sk-row"></div><div class="skeleton sk-row"></div>'
@@ -335,12 +336,14 @@
 
   function setCard(key, html) {
     var body = $('#card-' + key + ' .card-body');
+    if (!body) return;
     body.setAttribute('data-state', 'ok');
     body.innerHTML = html;
   }
 
   function failCard(key, message) {
     var body = $('#card-' + key + ' .card-body');
+    if (!body) return;
     body.setAttribute('data-state', 'error');
     body.textContent = message || 'Fonte indisponível no momento.';
   }
