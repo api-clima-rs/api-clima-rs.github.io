@@ -92,12 +92,12 @@ abertas e **não exigem chave de API** (algumas podem impor CORS/rate limit no n
 | Identificação / geo | IBGE (cidades, localidades, BDG, BNG, HidroWeb) | `url_ibge_*`, `url_ana_hidro` | Por código IBGE / município |
 | Clima RS / ANA | Clima RS (proxy ANA cotas) | `url_clima_rs_v1_ana_cotas` | Por município (cotas de rios) |
 | Hidrologia / estações | SNIRH/ANA (ArcGIS, estações próximas) | `url_snirh_estacoes_fluviometricas`, `url_snirh_estacoes_pluviometricas`, `url_snirh_estacoes_qualidade_agua` | Por lat/lon + raio (30/50 km), estações fluviométricas, pluviométricas e de qualidade da água |
-| Clima / previsão | Open-Meteo Forecast | `url_openmeteo_previsao_7d`, `url_openmeteo_radiacao`, `url_openmeteo_solo`, `url_openmeteo_agro`, `url_openmeteo_solar`, `url_openmeteo_marine`, `url_openmeteo_flood`, `url_openmeteo_ensemble`, `url_openmeteo_seasonal`, `url_openmeteo_climate`, `url_openmeteo_visibilidade_pressao` | Por lat/lon (previsão, solo, agro, mar, enchentes, ensemble, sazonal, clima, visibilidade/pressão) |
+| Clima / previsão | Open-Meteo Forecast | `url_openmeteo_previsao_7d`, `url_openmeteo_radiacao`, `url_openmeteo_solo`, `url_openmeteo_agro`, `url_openmeteo_solar`, `url_openmeteo_marine`, `url_openmeteo_flood`, `url_openmeteo_ensemble`, `url_openmeteo_seasonal`, `url_openmeteo_climate`, `url_openmeteo_visibilidade_pressao`, `url_openmeteo_rajada_nuvens_pressao` | Por lat/lon (previsão, solo, agro, mar, enchentes, ensemble, sazonal, clima, visibilidade/pressão, rajadas/nebulosidade/pressão atual) |
 | Qualidade do ar / pólen | Open-Meteo Air Quality | `url_openmeteo_qualidade_ar`, `url_openmeteo_polen` | Por lat/lon. *Pólen: cobertura principalmente Europa; no RS pode retornar `null`* |
 | Tempo atual (modelos) | 7Timer, MET Norway, wttr.in | `url_7timer_civil`, `url_metno_locationforecast`, `url_wttr` | Por lat/lon |
 | Radiação/energia | NASA POWER | `url_nasa_power_daily` | Por lat/lon (série diária) |
-| Mapas / geocodificação | OpenStreetMap Nominatim, Overpass | `url_openstreetmap_v1_nominatim`, `url_overpass_*` | Por nome / bbox-raio (lat/lon) |
-| Elevação / terreno | OpenTopoData, Open-Elevation | `url_opentopodata`, `url_open_elevation` | Por lat/lon |
+| Mapas / geocodificação | OpenStreetMap Nominatim, Overpass, Open-Meteo Geocoding | `url_openstreetmap_v1_nominatim`, `url_overpass_*`, `url_openmeteo_geocoding` | Por nome / bbox-raio / lat-lon (geocodificação por nome do município) |
+| Elevação / terreno | OpenTopoData, Open-Elevation, Open-Meteo Elevation | `url_opentopodata`, `url_open_elevation`, `url_openmeteo_elevacao` | Por lat/lon (Open-Meteo com CORS aberto) |
 | Alertas / riscos / observação | INMET (previsão, avisos, estação próxima) | `url_inmet_previsao`, `url_inmet_avisos_rss`, `url_inmet_avisos_ativos`, `url_inmet_estacao_proxima` | Previsão por geocode IBGE; avisos RSS/JSON nacionais; observação atual da estação automática mais próxima (por geocode) |
 | Defesa Civil RS | Rede Hidrometeorológica RS | `url_defesa_civil_rs_*` | Estadual (repetido por município) |
 | SEMA/FEPAM (RS) | ArcGIS SEMA/RS | `url_sema_qualidade_ar`, `url_sema_rede_agua`, `url_sema_balneabilidade`, `url_sema_bacia_hidrografica`, `url_sema_enchente_2024` | Por lat/lon ou código IBGE |
@@ -106,6 +106,7 @@ abertas e **não exigem chave de API** (algumas podem impor CORS/rate limit no n
 | Desastres / chuva | CEMADEN | `url_cemaden_alertas`, `url_cemaden_chuva_rs` | Nacional/RS (repetido por município) |
 | Marés / nível do mar | Marinha (PAM) + IOC/UNESCO | `url_marinha_mares`, `url_ioc_nivel_mar` | Marinha: tábua de marés (RS/Rio Grande, app); IOC: nível do mar em tempo quase real, estação RS mais próxima (`rig2`/`sjno`/`trai`) |
 | Mapas / imagens | CPTEC/INPE Nowcasting (mapas Brasil) | `url_cptec_nowcasting_chuva_intensa_24h_png`, `url_cptec_nowcasting_chuva_intensa_24h_tif`, `url_cptec_nowcasting_chuva_intensa_48h_png`, `url_cptec_nowcasting_chuva_intensa_48h_tif`, `url_cptec_nowcasting_tempo_severo_24h_png`, `url_cptec_nowcasting_tempo_severo_24h_tif`, `url_cptec_nowcasting_tempo_severo_48h_png`, `url_cptec_nowcasting_tempo_severo_48h_tif` | Nacional (PNG/GeoTIFF; RS visível no mapa) — chuva intensa e tempo severo/tempestades (24h/48h) |
+| Radar / nowcast | RainViewer (índice de mapas) | `url_rainviewer_mapas` | Global (JSON com frames de radar/nowcast/satélite; tiles por `host+path`) |
 | Ambiente / sol | Sunrise-Sunset | `url_sunrise_sunset` | Por lat/lon |
 | Biodiversidade / ambiente | GBIF, iNaturalist, OBIS | `url_gbif_biodiversidade`, `url_inaturalist`, `url_obis_marinha` | Por lat/lon/raio ou bbox |
 | Sismos / eventos | USGS Earthquakes, NASA EONET | `url_usgs_terremotos_300km`, `url_nasa_eonet` | Por lat/lon (raio/bbox) |
@@ -205,10 +206,13 @@ abertas e **não exigem chave de API** (algumas podem impor CORS/rate limit no n
   "url_cptec_nowcasting_tempo_severo_24h_png": "https://sftp.cptec.inpe.br/nowcasting/DADOS/previsoes/tempo_severo_24h.png",
   "url_cptec_nowcasting_tempo_severo_24h_tif": "https://sftp.cptec.inpe.br/nowcasting/DADOS/previsoes/tempo_severo_24h.tif",
   "url_cptec_nowcasting_tempo_severo_48h_png": "https://sftp.cptec.inpe.br/nowcasting/DADOS/previsoes/tempo_severo_48h.png",
-  "url_cptec_nowcasting_tempo_severo_48h_tif": "https://sftp.cptec.inpe.br/nowcasting/DADOS/previsoes/tempo_severo_48h.tif"
+  "url_cptec_nowcasting_tempo_severo_48h_tif": "https://sftp.cptec.inpe.br/nowcasting/DADOS/previsoes/tempo_severo_48h.tif",
+  "url_rainviewer_mapas": "https://api.rainviewer.com/public/weather-maps.json",
+  "url_openmeteo_geocoding": "https://geocoding-api.open-meteo.com/v1/search?name=Porto+Alegre&count=1&language=pt&format=json&countryCode=BR",
+  "url_openmeteo_elevacao": "https://api.open-meteo.com/v1/elevation?latitude=-30.03283&longitude=-51.23019",
+  "url_openmeteo_rajada_nuvens_pressao": "https://api.open-meteo.com/v1/forecast?latitude=-30.03283&longitude=-51.23019&current=wind_gusts_10m,cloud_cover,pressure_msl,surface_pressure&timezone=America%2FSao_Paulo"
 }
 ```
-
 ## Estrutura
 
 ```text

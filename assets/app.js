@@ -951,13 +951,14 @@
   var SOURCE_GROUPS = [
     { title: 'Clima RS · ANA', keys: ['url_clima_rs_v1_ana_cotas', 'url_ana_hidro'] },
     { title: 'SNIRH · ANA (estações)', keys: ['url_snirh_estacoes_fluviometricas', 'url_snirh_estacoes_pluviometricas', 'url_snirh_estacoes_qualidade_agua'] },
-    { title: 'Open-Meteo', keys: ['url_openmeteo_previsao_7d', 'url_openmeteo_qualidade_ar', 'url_openmeteo_radiacao', 'url_openmeteo_solo', 'url_openmeteo_agro', 'url_openmeteo_solar', 'url_openmeteo_marine', 'url_openmeteo_flood', 'url_openmeteo_ensemble', 'url_openmeteo_visibilidade_pressao'] },
+    { title: 'Open-Meteo', keys: ['url_openmeteo_previsao_7d', 'url_openmeteo_qualidade_ar', 'url_openmeteo_radiacao', 'url_openmeteo_solo', 'url_openmeteo_agro', 'url_openmeteo_solar', 'url_openmeteo_marine', 'url_openmeteo_flood', 'url_openmeteo_ensemble', 'url_openmeteo_visibilidade_pressao', 'url_openmeteo_rajada_nuvens_pressao', 'url_openmeteo_elevacao', 'url_openmeteo_geocoding'] },
     { title: 'OpenStreetMap', keys: ['url_openstreetmap_v1_nominatim'] },
     { title: 'INMET', keys: ['url_inmet_estacao_proxima', 'url_inmet_avisos_rss', 'url_inmet_avisos_ativos'] },
     { title: 'SEMA/FEPAM · RS', keys: ['url_sema_qualidade_ar', 'url_sema_rede_agua', 'url_sema_balneabilidade', 'url_sema_bacia_hidrografica', 'url_sema_enchente_2024'] },
     { title: 'Climabr', keys: ['url_climabr'] },
     { title: 'INPE / CPTEC', keys: ['url_cptec_inpe_previsao', 'url_cptec_inpe_ondas', 'url_cptec_inpe_queimadas'] },
     { title: 'Mapas · CPTEC/INPE (Nowcasting)', keys: ['url_cptec_nowcasting_chuva_intensa_24h_png', 'url_cptec_nowcasting_chuva_intensa_24h_tif', 'url_cptec_nowcasting_chuva_intensa_48h_png', 'url_cptec_nowcasting_chuva_intensa_48h_tif', 'url_cptec_nowcasting_tempo_severo_24h_png', 'url_cptec_nowcasting_tempo_severo_24h_tif', 'url_cptec_nowcasting_tempo_severo_48h_png', 'url_cptec_nowcasting_tempo_severo_48h_tif'] },
+    { title: 'Radar / nowcast', keys: ['url_rainviewer_mapas'] },
     { title: 'MonitorAr · MMA', keys: ['url_monitorar_ar'] },
     { title: 'CEMADEN', keys: ['url_cemaden_alertas', 'url_cemaden_chuva_rs'] },
     { title: 'Marinha · PAM', keys: ['url_marinha_mares'] },
@@ -980,6 +981,9 @@
     url_openmeteo_solar: 'Irradiância solar',
     url_openmeteo_marine: 'Mar & ondas',
     url_openmeteo_visibilidade_pressao: 'Visibilidade e Pressão',
+    url_openmeteo_rajada_nuvens_pressao: 'Rajadas de vento, nebulosidade e pressão (atual)',
+    url_openmeteo_elevacao: 'Elevação do terreno (Open-Meteo)',
+    url_openmeteo_geocoding: 'Geocodificação do município (Open-Meteo)',
     url_openmeteo_flood: 'Vazão de rios (GloFAS)',
     url_openmeteo_ensemble: 'Ensemble de modelos',
     url_openstreetmap_v1_nominatim: 'Nominatim',
@@ -1004,6 +1008,7 @@
     url_cptec_nowcasting_tempo_severo_24h_tif: 'Mapa de tempo severo - previsão 24h (GeoTIFF)',
     url_cptec_nowcasting_tempo_severo_48h_png: 'Mapa de tempo severo - previsão 48h (PNG)',
     url_cptec_nowcasting_tempo_severo_48h_tif: 'Mapa de tempo severo - previsão 48h (GeoTIFF)',
+    url_rainviewer_mapas: 'Radar/nowcast meteorológico (RainViewer, índice de mapas)',
     url_monitorar_ar: 'Qualidade do ar - estações próximas (MonitorAr/MMA)',
     url_cemaden_alertas: 'Alertas de desastres (CEMADEN)',
     url_cemaden_chuva_rs: 'Pluviômetros no RS (CEMADEN)',
@@ -1032,13 +1037,17 @@
     url_cptec_nowcasting_tempo_severo_24h_tif: 'GeoTIFF',
     url_cptec_nowcasting_tempo_severo_48h_png: 'PNG',
     url_cptec_nowcasting_tempo_severo_48h_tif: 'GeoTIFF',
+    url_rainviewer_mapas: 'JSON',
     url_monitorar_ar: 'JSON',
     url_cemaden_alertas: 'JSON',
     url_cemaden_chuva_rs: 'JSON',
     url_marinha_mares: 'APP',
     url_ioc_nivel_mar: 'JSON',
     url_iss_posicao: 'JSON',
-    url_nasa_fireballs: 'JSON'
+    url_nasa_fireballs: 'JSON',
+    url_openmeteo_rajada_nuvens_pressao: 'JSON',
+    url_openmeteo_elevacao: 'JSON',
+    url_openmeteo_geocoding: 'JSON'
   };
 
   function renderSources(d) {
