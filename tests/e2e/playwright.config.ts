@@ -36,7 +36,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'python -m http.server 8080 --directory pages',
+    command: 'python -m http.server 8080',
     port: 8080,
     reuseExistingServer: !process.env.CI,
     timeout: 30000,
