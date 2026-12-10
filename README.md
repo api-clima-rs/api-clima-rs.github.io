@@ -1,17 +1,17 @@
 # api-clima-rs.github.io
 
-![Visitors](https://api.visitorbadge.io/api/visitors?path=https://github.com/api-meu-rs/api-meu-rs.github.io&countColor=%232ea44f)
+![Visitors](https://api.visitorbadge.io/api/visitors?path=https://github.com/api-clima-rs/api-clima-rs.github.io&countColor=%232ea44f)
 
 API de leitura para agregacao de outras apis publicas com dados abertos, foco em clima.
 
-**Aplicativo online:** <https://api-clima-rs.github.io/pages/index.html>
+**Aplicativo online:** <https://api-clima-rs.github.io/>
 
 Aplicativo climático (front end) para os **496 municípios do Rio Grande do Sul**, construído
 inteiramente sobre o agregador de APIs abertas — **nenhuma chave de API é necessária**.
 
 ![Aplicativo Clima RS — Porto Alegre](docs/app-clima-rs.png)
 
-*Captura de tela do aplicativo em `pages/index.html?city=Porto Alegre`.*
+*Captura de tela do aplicativo em `index.html?city=Porto Alegre`.*
 
 - CLIMA-RS
 - ANA
@@ -58,10 +58,10 @@ tempo real (Where the ISS at?) e bólidos/meteoros (NASA/JPL CNEOS Fireball API)
 
 ## Aplicativo
 
-Acesse pela web: <https://api-clima-rs.github.io/pages/index.html>
+Acesse pela web: <https://api-clima-rs.github.io/>
 
 ```bash
-https://api-clima-rs.github.io/pages/index.html
+https://api-clima-rs.github.io/
 ```
 
 Recursos:
@@ -219,19 +219,23 @@ abertas e **não exigem chave de API** (algumas podem impor CORS/rate limit no n
 ```text
 api/controller/cities/v1/ct.js   controlador (cache + getDataTo/ClimaRS)
 api/repository/data/cities.json  base dos 496 municípios do RS
-pages/index.html                 aplicativo climático (PWA instalável)
-pages/raw.html                   saída JSON pura
-pages/manifest.webmanifest       manifesto PWA
-pages/sw.js                      service worker (cache offline do app shell)
-pages/assets/app.css             folha de estilos
-pages/assets/app.js              lógica do aplicativo
-pages/assets/icon-192.png        ícone do app (192px)
-pages/assets/icon-512.png        ícone do app (512px)
+index.html                       aplicativo climático (PWA instalável)
+raw.html                         saída JSON pura
+sobre.html                       sobre o projeto
+privacidade.html                 política de privacidade
+termos.html                      termos de uso
+contato.html                     contato (via GitHub Issues)
+manifest.webmanifest             manifesto PWA
+sw.js                            service worker (cache offline do app shell)
+assets/app.css                   folha de estilos
+assets/app.js                    lógica do aplicativo
+assets/icon-192.png              ícone do app (192px)
+assets/icon-512.png              ícone do app (512px)
 ```
 
 ## Instalação como app (PWA)
 
-Abra <https://api-clima-rs.github.io/pages/index.html> no Chrome/Edge e clique em **Instalar app**
+Abra <https://api-clima-rs.github.io/> no Chrome/Edge e clique em **Instalar app**
 (ou use o menu do navegador → *Instalar Clima RS*). O aplicativo passa a abrir em janela própria e
 funciona offline para a interface, cacheando o app shell via service worker.
 
@@ -255,5 +259,14 @@ CORS liberado, o que pode introduzir latência ou indisponibilidade ocasional.
 
 ```bash
 python -m http.server 8765
-# http://127.0.0.1:8765/pages/index.html?city=Porto Alegre
+# http://127.0.0.1:8765/?city=Porto Alegre
 ```
+
+## Medição e contato
+
+- **GA4** `G-9L0C201PP7` e **GTM** `GTM-K4CV3BZR` instalados no site.
+- **AdSense** `pub-6805149256522140` (`ads.txt` + `ca-pub` no head, sem
+  unidades de anúncio ainda; falta clicar em Verificar no painel do
+  AdSense).
+- Contato só via [GitHub Issues](https://github.com/api-clima-rs/api-clima-rs.github.io/issues)
+  (sem e-mail).
