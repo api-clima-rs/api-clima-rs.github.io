@@ -107,6 +107,7 @@ abertas e **não exigem chave de API** (algumas podem impor CORS/rate limit no n
 | Marés / nível do mar | Marinha (PAM) + IOC/UNESCO | `url_marinha_mares`, `url_ioc_nivel_mar` | Marinha: tábua de marés (RS/Rio Grande, app); IOC: nível do mar em tempo quase real, estação RS mais próxima (`rig2`/`sjno`/`trai`) |
 | Mapas / imagens | CPTEC/INPE Nowcasting (mapas Brasil) | `url_cptec_nowcasting_chuva_intensa_24h_png`, `url_cptec_nowcasting_chuva_intensa_24h_tif`, `url_cptec_nowcasting_chuva_intensa_48h_png`, `url_cptec_nowcasting_chuva_intensa_48h_tif`, `url_cptec_nowcasting_tempo_severo_24h_png`, `url_cptec_nowcasting_tempo_severo_24h_tif`, `url_cptec_nowcasting_tempo_severo_48h_png`, `url_cptec_nowcasting_tempo_severo_48h_tif` | Nacional (PNG/GeoTIFF; RS visível no mapa) — chuva intensa e tempo severo/tempestades (24h/48h) |
 | Radar / nowcast | RainViewer (índice de mapas) | `url_rainviewer_mapas` | Global (JSON com frames de radar/nowcast/satélite; tiles por `host+path`) |
+| Câmeras / webcams | OpenEye Catalog | `url_openeye_cameras` | Por lat/lon + raio (50 km). Retorna webcams/câmeras próximas; pode vir vazio em áreas sem cobertura |
 | Ambiente / sol | Sunrise-Sunset | `url_sunrise_sunset` | Por lat/lon |
 | Biodiversidade / ambiente | GBIF, iNaturalist, OBIS | `url_gbif_biodiversidade`, `url_inaturalist`, `url_obis_marinha` | Por lat/lon/raio ou bbox |
 | Sismos / eventos | USGS Earthquakes, NASA EONET | `url_usgs_terremotos_300km`, `url_nasa_eonet` | Por lat/lon (raio/bbox) |
@@ -210,10 +211,10 @@ abertas e **não exigem chave de API** (algumas podem impor CORS/rate limit no n
   "url_rainviewer_mapas": "https://api.rainviewer.com/public/weather-maps.json",
   "url_openmeteo_geocoding": "https://geocoding-api.open-meteo.com/v1/search?name=Porto+Alegre&count=1&language=pt&format=json&countryCode=BR",
   "url_openmeteo_elevacao": "https://api.open-meteo.com/v1/elevation?latitude=-30.03283&longitude=-51.23019",
-  "url_openmeteo_rajada_nuvens_pressao": "https://api.open-meteo.com/v1/forecast?latitude=-30.03283&longitude=-51.23019&current=wind_gusts_10m,cloud_cover,pressure_msl,surface_pressure&timezone=America%2FSao_Paulo"
+  "url_openmeteo_rajada_nuvens_pressao": "https://api.open-meteo.com/v1/forecast?latitude=-30.03283&longitude=-51.23019&current=wind_gusts_10m,cloud_cover,pressure_msl,surface_pressure&timezone=America%2FSao_Paulo",
+  "url_openeye_cameras": "https://api.openeye.cam/v1/catalog?near=-30.03283,-51.23019&radius_km=50"
 }
-```
-## Estrutura
+```## Estrutura
 
 ```text
 api/controller/cities/v1/ct.js   controlador (cache + getDataTo/ClimaRS)
