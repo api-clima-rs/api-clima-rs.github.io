@@ -13,7 +13,7 @@
   function normalize(value) {
     return String(value == null ? '' : value)
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase().trim();
+      .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   }
 
   function fetchCities() {
@@ -28,6 +28,7 @@
         cache.cities = json;
         cache.index = new Map();
         json.forEach(function (entry) {
+          if (!entry || typeof entry !== 'object') return;
           var name = Object.keys(entry)[0];
           var data = entry[name];
           if (data) cache.index.set(normalize(name), data);
@@ -44,7 +45,8 @@
 
   function listCities() {
     return fetchCities().then(function (json) {
-      return json.map(function (entry) { return Object.keys(entry)[0]; })
+      return json.filter(function (entry) { return entry && typeof entry === 'object' && Object.keys(entry)[0]; })
+        .map(function (entry) { return Object.keys(entry)[0]; })
         .sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); });
     });
   }
