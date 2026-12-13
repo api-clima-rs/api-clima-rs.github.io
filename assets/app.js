@@ -31,7 +31,7 @@
   function normalize(value) {
     return String(value == null ? '' : value)
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase().trim();
+      .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   }
 
   var nf0 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
@@ -153,6 +153,7 @@
       var list = [];
       for (var i = 0; i < json.length; i++) {
         var entry = json[i];
+        if (!entry || typeof entry !== 'object') continue;
         var name = Object.keys(entry)[0];
         var data = entry[name];
         if (!data) continue;
@@ -180,7 +181,7 @@
   }
 
   function cityByName(name) {
-    if (!name) return null;
+    if (!name || !normalize(name)) return null;
     var direct = state.index.get(normalize(name));
     if (direct) return { name: name, data: direct, ibge: direct.atr_ibge_codigo_cidade };
     var found = searchCities(name, 1)[0];
