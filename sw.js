@@ -4,13 +4,13 @@
  * ========================================================================== */
 'use strict';
 
-var CACHE = 'clima-rs-v13';
+var CACHE = 'clima-rs-v14';
 var SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './assets/app.css?v=13',
-  './assets/app.js?v=13',
+  './assets/app.css?v=14',
+  './assets/app.js?v=14',
   './assets/icon-192.png',
   './assets/icon-512.png'
 ];
