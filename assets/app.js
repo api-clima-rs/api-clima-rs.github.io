@@ -1292,12 +1292,21 @@
     var url = d.url_cptec_nowcasting_chuva_intensa_24h_png;
     if (!url) { failCard('nowcasting', 'Mapa CPTEC indisponível.'); return; }
     setCard('nowcasting',
-      '<img class="radar-img" alt="Mapa nacional de previsão de chuva intensa nas próximas 24 horas, CPTEC/INPE" loading="lazy" src="' + esc(url) + '">' +
-      '<p class="card-note">Mapa nacional do CPTEC/INPE · o RS aparece na parte inferior · imagem oficial, sem animação</p>');
+      '<div class="nowcasting-crop"><img class="nowcasting-img" alt="Recorte do Rio Grande do Sul no mapa de previsão de chuva intensa nas próximas 24 horas, CPTEC/INPE" loading="lazy" src="' + esc(url) + '"></div>' +
+      '<p class="card-note">Recorte do Rio Grande do Sul do mapa CPTEC/INPE · legenda e validade na imagem · imagem oficial, sem animação</p>');
     var img = $('#card-nowcasting img');
-    if (img) img.addEventListener('error', function () {
-      if (id === state.requestId) failCard('nowcasting', 'Mapa CPTEC indisponível no momento.');
-    });
+    if (img) {
+      img.addEventListener('load', function () {
+        // Recorte medido na imagem 1396x2000; se a fonte mudar a
+        // proporção, mostra a imagem inteira em vez de recortar errado.
+        if (img.naturalWidth && Math.abs(img.naturalWidth / img.naturalHeight - 1396 / 2000) > 0.02) {
+          img.parentNode.classList.add('nowcasting-full');
+        }
+      });
+      img.addEventListener('error', function () {
+        if (id === state.requestId) failCard('nowcasting', 'Mapa CPTEC indisponível no momento.');
+      });
+    }
   }
 
   function renderQueimadas(d, id) {
