@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Clima RS">
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="assets/app.css?v=12">
+  <link rel="stylesheet" href="assets/app.css?v=13">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-9L0C201PP7"></script>
   <script>
@@ -130,9 +130,26 @@
         <article class="card span-2" id="card-avisos">
           <header class="card-head">
             <h2>Avisos oficiais</h2>
-            <span class="card-src">inmet</span>
+            <span class="card-src">inmet · radarmeteorologico</span>
           </header>
           <div class="card-body" data-state="loading"><div class="skeleton sk-row"></div></div>
+        </article>
+
+
+        <article class="card" id="card-estacao">
+          <header class="card-head">
+            <h2>Estação oficial mais próxima</h2>
+            <span class="card-src">inmet</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
+        </article>
+
+        <article class="card" id="card-eventos" hidden>
+          <header class="card-head">
+            <h2>Eventos naturais próximos</h2>
+            <span class="card-src">usgs · nasa eonet</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
         </article>
 
         <article class="card span-2" id="card-daily">
@@ -159,10 +176,28 @@
           <div class="card-body" data-state="loading"><div class="skeleton sk-chart"></div></div>
         </article>
 
+
+        <article class="card span-2" id="card-nowcasting">
+          <header class="card-head">
+            <h2>Mapa de chuva intensa · 24h</h2>
+            <span class="card-src">cptec/inpe</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
+        </article>
+
         <article class="card" id="card-cemaden">
           <header class="card-head">
             <h2>Chuva medida</h2>
             <span class="card-src">cemaden</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
+        </article>
+
+
+        <article class="card" id="card-queimadas">
+          <header class="card-head">
+            <h2>Focos de calor no RS</h2>
+            <span class="card-src">inpe queimadas</span>
           </header>
           <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
         </article>
@@ -219,6 +254,15 @@
           <header class="card-head">
             <h2>Mar &amp; ondas</h2>
             <span class="card-src">open-meteo</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
+        </article>
+
+
+        <article class="card" id="card-ioc">
+          <header class="card-head">
+            <h2>Nível do mar</h2>
+            <span class="card-src">ioc/unesco</span>
           </header>
           <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
         </article>
@@ -296,6 +340,39 @@
           </header>
           <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
         </article>
+
+        <article class="card" id="card-seasonal">
+          <header class="card-head">
+            <h2>Tendência dos próximos meses</h2>
+            <span class="card-src">open-meteo seasonal</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
+        </article>
+
+        <article class="card" id="card-nasa">
+          <header class="card-head">
+            <h2>Histórico do ano</h2>
+            <span class="card-src">nasa power</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
+        </article>
+
+        <article class="card" id="card-natureza">
+          <header class="card-head">
+            <h2>Natureza recente por perto</h2>
+            <span class="card-src">inaturalist</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
+        </article>
+
+        <article class="card" id="card-iss">
+          <header class="card-head">
+            <h2>Estação Espacial Internacional</h2>
+            <span class="card-src">where the iss at</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
+        </article>
+
       </div>
 
       <section class="sources">
@@ -323,7 +400,7 @@
   </footer>
 
    <script src="api/controller/cities/v1/ct.js"></script>
-   <script src="assets/app.js?v=12"></script>
+   <script src="assets/app.js?v=13"></script>
 </body>
 </html>
 
