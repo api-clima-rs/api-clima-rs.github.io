@@ -1117,7 +1117,7 @@
   function renderCamera(d, id) {
     var url = d.url_openeye_cameras;
     if (!url) { failCard('camera', 'Câmeras indisponíveis.'); return; }
-    fetchJson(url).then(function (json) {
+    fetchJsonSmart(url).then(function (json) {
       if (id !== state.requestId) return;
       var items = (json && json.items) || [];
       var fresh = items.filter(function (it) {
