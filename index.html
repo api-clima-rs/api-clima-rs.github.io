@@ -127,6 +127,14 @@
       </div>
 
       <div class="grid">
+        <article class="card span-2" id="card-avisos">
+          <header class="card-head">
+            <h2>Avisos oficiais</h2>
+            <span class="card-src">inmet</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-row"></div></div>
+        </article>
+
         <article class="card span-2" id="card-daily">
           <header class="card-head">
             <h2>Previsão de 7 dias</h2>
@@ -141,6 +149,30 @@
             <span class="card-src">open-meteo</span>
           </header>
           <div class="card-body" data-state="loading"><div class="skeleton sk-chart"></div></div>
+        </article>
+
+        <article class="card span-2" id="card-radar">
+          <header class="card-head">
+            <h2>Radar de chuva</h2>
+            <span class="card-src">rainviewer</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-chart"></div></div>
+        </article>
+
+        <article class="card" id="card-cemaden">
+          <header class="card-head">
+            <h2>Chuva medida</h2>
+            <span class="card-src">cemaden</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
+        </article>
+
+        <article class="card" id="card-ensemble">
+          <header class="card-head">
+            <h2>Incerteza da previsão</h2>
+            <span class="card-src">open-meteo ensemble</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
         </article>
 
         <article class="card" id="card-air">
@@ -163,6 +195,14 @@
           <header class="card-head">
             <h2>Relevo &amp; altitude</h2>
             <span class="card-src">opentopodata</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
+        </article>
+
+        <article class="card" id="card-camera">
+          <header class="card-head">
+            <h2>Câmera ao vivo próxima</h2>
+            <span class="card-src">openeye</span>
           </header>
           <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
         </article>
@@ -220,6 +260,14 @@
         <article class="card" id="card-pressao">
           <header class="card-head">
             <h2>Pressão Atmosférica</h2>
+            <span class="card-src">open-meteo</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
+        </article>
+
+        <article class="card" id="card-rajada">
+          <header class="card-head">
+            <h2>Rajada &amp; nebulosidade</h2>
             <span class="card-src">open-meteo</span>
           </header>
           <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
