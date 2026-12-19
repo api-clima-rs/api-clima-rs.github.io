@@ -316,7 +316,8 @@
   }
 
   function resetCards() {
-    ['daily', 'hourly', 'air', 'sun', 'geo', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'flood', 'monitorar', 'visibilidade', 'pressao'].forEach(function (key) {
+    if (state.radarTimer) { clearInterval(state.radarTimer); state.radarTimer = null; }
+    ['avisos', 'daily', 'hourly', 'radar', 'cemaden', 'ensemble', 'air', 'sun', 'geo', 'camera', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'flood', 'monitorar', 'visibilidade', 'pressao', 'rajada'].forEach(function (key) {
       var body = $('#card-' + key + ' .card-body');
       if (!body) return;
       body.setAttribute('data-state', 'loading');
@@ -416,6 +417,12 @@
     renderPressao(d, id);
     renderFlood(d, id);
     renderMonitorar(d, id);
+    renderAvisos(d, id);
+    renderRadar(d, id);
+    renderCemaden(d, id);
+    renderEnsemble(d, id);
+    renderRajada(d, id);
+    renderCamera(d, id);
     renderSources(d);
   }
 
@@ -946,6 +953,193 @@
 
   function metricCell(label, value, unit) {
     return '<div class="metric-cell"><span>' + esc(label) + '</span><b>' + value + ' <small>' + esc(unit) + '</small></b></div>';
+  }
+
+
+  /* ------------------------------------------- avisos / chuva medida / radar -- */
+  var sharedCache = {};
+  function fetchShared(key, url, smart) {
+    if (!sharedCache[key]) {
+      sharedCache[key] = (smart ? fetchJsonSmart(url, 15000) : fetchJson(url, 15000))
+        .catch(function (e) { delete sharedCache[key]; throw e; });
+    }
+    return sharedCache[key];
+  }
+
+  function renderAvisos(d, id) {
+    var url = d.url_inmet_avisos_ativos;
+    if (!url) { failCard('avisos', 'Avisos INMET indisponíveis.'); return; }
+    fetchShared('inmet-avisos', url, true).then(function (json) {
+      if (id !== state.requestId) return;
+      var ibge = String(d.atr_ibge_codigo_cidade || '');
+      var all = ((json && json.hoje) || []).concat((json && json.futuro) || []);
+      var mine = all.filter(function (a) {
+        return String(a.geocodes || '').split(',').indexOf(ibge) > -1;
+      });
+      if (!mine.length) {
+        setCard('avisos', '<p class="card-note">Sem aviso ativo do INMET para esta cidade.</p>');
+        return;
+      }
+      setCard('avisos', mine.slice(0, 3).map(function (a) {
+        var cor = /^#[0-9a-fA-F]{6}$/.test(a.aviso_cor || '') ? a.aviso_cor : '';
+        var ini = a.data_inicio ? String(a.data_inicio).slice(0, 10).split('-').reverse().join('/') : '';
+        var fim = a.data_fim ? String(a.data_fim).slice(0, 10).split('-').reverse().join('/') : '';
+        return '<div class="aviso-row"' + (cor ? ' style="border-left-color:' + cor + '"' : '') + '>' +
+          '<b>' + esc(a.descricao || 'Aviso') + (a.severidade ? ' · ' + esc(a.severidade) : '') + '</b>' +
+          '<span>' + esc(ini + (a.hora_inicio ? ' ' + a.hora_inicio : '') + ' até ' + fim + (a.hora_fim ? ' ' + a.hora_fim : '')) + '</span>' +
+          (a.riscos && a.riscos[0] ? '<span>' + esc(a.riscos[0]) + '</span>' : '') +
+        '</div>';
+      }).join(''));
+    }).catch(function () {
+      if (id === state.requestId) failCard('avisos', 'Avisos INMET indisponíveis no momento.');
+    });
+  }
+
+  function cemadenTime(v) {
+    var m = String(v || '').match(/^(\d{2})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})/);
+    if (!m) return null;
+    return Date.UTC(2000 + Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4]), Number(m[5]));
+  }
+
+  function renderCemaden(d, id) {
+    var url = d.url_cemaden_chuva_rs;
+    if (!url) { failCard('cemaden', 'Chuva medida indisponível.'); return; }
+    fetchShared('cemaden-rs', url, true).then(function (json) {
+      if (id !== state.requestId) return;
+      var ibge = String(d.atr_ibge_codigo_cidade || '');
+      var now = Date.now();
+      var rows = (Array.isArray(json) ? json : []).filter(function (r) {
+        var t = cemadenTime(r.datahoraUltimovalor);
+        return String(r.codibge) === ibge && t && (now - t) < 2 * 3600000 && (now - t) > -3600000;
+      });
+      if (!rows.length) { failCard('cemaden', 'Sem pluviômetro CEMADEN fresco nesta cidade.'); return; }
+      rows.sort(function (a, b) { return (Number(b.acc24hr) || 0) - (Number(a.acc24hr) || 0); });
+      var r = rows[0];
+      var t = new Date(cemadenTime(r.datahoraUltimovalor));
+      var when = t.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: TZ });
+      function acc(v) { return v == null || v === '-' ? '--' : num(v, 1); }
+      setCard('cemaden',
+        '<div class="metric-grid">' +
+          metricCell('1h', acc(r.acc1hr), 'mm') +
+          metricCell('6h', acc(r.acc6hr), 'mm') +
+          metricCell('24h', acc(r.acc24hr), 'mm') +
+          metricCell('72h', acc(r.acc72hr), 'mm') +
+        '</div>' +
+        '<p class="card-note">' + esc(r.nomeestacao || 'Estação') + ' · medido ' + esc(when) + ' (BRT)</p>');
+    }).catch(function () {
+      if (id === state.requestId) failCard('cemaden', 'Chuva medida indisponível no momento.');
+    });
+  }
+
+  function renderEnsemble(d, id) {
+    var url = d.url_openmeteo_ensemble;
+    if (!url) { failCard('ensemble', 'Ensemble indisponível.'); return; }
+    if (url.indexOf('timezone=') === -1) url += '&timezone=America%2FSao_Paulo';
+    fetchJson(url).then(function (json) {
+      if (id !== state.requestId) return;
+      var hourly = (json && json.hourly) || {};
+      var times = hourly.time || [];
+      var members = Object.keys(hourly).filter(function (k) { return k.indexOf('temperature_2m_member') === 0; });
+      if (!times.length || !members.length) { failCard('ensemble', 'Ensemble indisponível.'); return; }
+      var nowIso = new Date().toLocaleString('sv-SE', { timeZone: TZ }).replace(' ', 'T').slice(0, 13);
+      var start = times.findIndex(function (t) { return String(t).slice(0, 13) >= nowIso; });
+      if (start < 0) start = 0;
+      var rows = [];
+      for (var i = start; i < Math.min(start + 12, times.length); i += 3) {
+        var vals = members.map(function (k) { return Number(hourly[k][i]); }).filter(function (v) { return !isNaN(v); }).sort(function (a, b) { return a - b; });
+        if (!vals.length) continue;
+        rows.push({ hora: String(times[i]).slice(11, 16), min: vals[0], max: vals[vals.length - 1], med: vals[Math.floor(vals.length / 2)] });
+      }
+      if (!rows.length) { failCard('ensemble', 'Ensemble indisponível.'); return; }
+      setCard('ensemble',
+        '<div class="agro-list">' + rows.map(function (r) {
+          return '<div class="agro-row"><span>' + esc(r.hora) + '</span><b>' + num(r.min, 1) + '–' + num(r.max, 1) + ' <small>°C · mediana ' + num(r.med, 1) + '</small></b></div>';
+        }).join('') + '</div>' +
+        '<p class="card-note">Faixa entre ' + members.length + ' membros do modelo · faixa larga = previsão menos certa</p>');
+    }).catch(function () {
+      if (id === state.requestId) failCard('ensemble', 'Ensemble indisponível no momento.');
+    });
+  }
+
+  function renderRajada(d, id) {
+    var url = d.url_openmeteo_rajada_nuvens_pressao;
+    if (!url) { failCard('rajada', 'Rajada indisponível.'); return; }
+    fetchJson(url).then(function (json) {
+      if (id !== state.requestId) return;
+      var c = (json && json.current) || {};
+      if (c.wind_gusts_10m == null && c.cloud_cover == null) { failCard('rajada', 'Rajada indisponível.'); return; }
+      var when = c.time ? esc(String(c.time).replace('T', ' ')) : '';
+      setCard('rajada',
+        '<div class="metric-grid">' +
+          metricCell('Rajada', num(c.wind_gusts_10m, 0), 'km/h') +
+          metricCell('Nebulosidade', num(c.cloud_cover, 0), '%') +
+        '</div>' +
+        (when ? '<p class="card-note">Atualizado ' + when + '</p>' : ''));
+    }).catch(function () {
+      if (id === state.requestId) failCard('rajada', 'Rajada indisponível no momento.');
+    });
+  }
+
+  function renderRadar(d, id) {
+    var url = d.url_rainviewer_mapas;
+    if (!url) { failCard('radar', 'Radar indisponível.'); return; }
+    fetchShared('rainviewer', url, false).then(function (json) {
+      if (id !== state.requestId) return;
+      var frames = (json && json.radar && json.radar.past) || [];
+      var host = (json && json.host) || '';
+      if (!frames.length || !host) { failCard('radar', 'Radar indisponível no momento.'); return; }
+      var lat = Number(d.atr_cidade_lat), lon = Number(d.atr_cidade_lon), z = 6;
+      var x = Math.floor((lon + 180) / 360 * Math.pow(2, z));
+      var latRad = lat * Math.PI / 180;
+      var y = Math.floor((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * Math.pow(2, z));
+      function tile(f) { return host + f.path + '/256/' + z + '/' + x + '/' + y + '/2/1_1.png'; }
+      var last = frames[frames.length - 1];
+      var when = new Date(last.time * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+      setCard('radar',
+        '<img class="radar-img" id="radar-img" alt="Radar de chuva próximo a esta cidade" src="' + esc(tile(last)) + '">' +
+        '<p class="card-note">Último quadro ' + esc(when) + ' (BRT) · animação das últimas 2h · fonte: <a href="https://www.rainviewer.com" target="_blank" rel="noopener">RainViewer</a></p>');
+      var idx = frames.length - 1;
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduced && frames.length > 1) {
+        state.radarTimer = setInterval(function () {
+          if (id !== state.requestId || document.hidden) return;
+          var img = $('#radar-img');
+          if (!img) return;
+          idx = (idx + 1) % frames.length;
+          img.src = tile(frames[idx]);
+        }, 900);
+      }
+    }).catch(function () {
+      if (id === state.requestId) failCard('radar', 'Radar indisponível no momento.');
+    });
+  }
+
+  function renderCamera(d, id) {
+    var url = d.url_openeye_cameras;
+    if (!url) { failCard('camera', 'Câmeras indisponíveis.'); return; }
+    fetchJson(url).then(function (json) {
+      if (id !== state.requestId) return;
+      var items = (json && json.items) || [];
+      var fresh = items.filter(function (it) {
+        return it.last_frame_age_s != null && Number(it.last_frame_age_s) <= 3600 &&
+          String(it.category || '').toLowerCase().indexOf('indoor') === -1;
+      }).sort(function (a, b) { return (Number(a.distance_km) || 999) - (Number(b.distance_km) || 999); });
+      if (!fresh.length) {
+        setCard('camera', '<p class="card-note">Sem câmera ao vivo fresca num raio de 50 km. Nenhuma imagem velha é exibida.</p>');
+        return;
+      }
+      var c = fresh[0];
+      var view = c.view && c.view.url;
+      setCard('camera',
+        '<div class="geo-rows">' +
+          '<div class="geo-row"><span>Câmera</span><b>' + esc(c.title || 'Câmera próxima') + '</b></div>' +
+          '<div class="geo-row"><span>Distância</span><b>' + num(c.distance_km, 1) + ' km</b></div>' +
+          '<div class="geo-row"><span>Quadro</span><b>há ' + Math.max(1, Math.round(Number(c.last_frame_age_s) / 60)) + ' min</b></div>' +
+        '</div>' +
+        (view ? '<p class="card-note"><a href="' + esc(view) + '" target="_blank" rel="noopener">Ver na fonte</a> · atribuição da fonte preservada</p>' : ''));
+    }).catch(function () {
+      if (id === state.requestId) failCard('camera', 'Câmeras indisponíveis no momento.');
+    });
   }
 
   /* --------------------------------------------------------------- sources -- */
