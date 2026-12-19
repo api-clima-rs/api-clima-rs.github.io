@@ -814,6 +814,11 @@ canvas#rain-chart { width: 100%; height: 168px; display: block; }
 }
 /* ------------------------------------------------------- radar / avisos -- */
 .radar-img { width: 100%; height: auto; display: block; border-radius: 10px; border: 1px solid var(--stroke); background: rgba(255,255,255,0.03); }
+/* Recorte do RS no PNG nacional CPTEC 1396x2000: janela x 540-1360, y 1010-1300 (RS + legenda). */
+.nowcasting-crop { position: relative; width: 100%; aspect-ratio: 820 / 290; overflow: hidden; border-radius: 10px; border: 1px solid var(--stroke); background: #add8e6; }
+.nowcasting-img { display: block; width: 170.24%; max-width: none; height: auto; margin-left: -65.85%; margin-top: -123.17%; }
+.nowcasting-crop.nowcasting-full { aspect-ratio: auto; }
+.nowcasting-full .nowcasting-img { width: 100%; margin: 0; }
 .radar-map { position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 10px; border: 1px solid var(--stroke); background: #f2efe9; }
 .radar-tile { position: absolute; width: 33.3334%; height: 44.4445%; display: block; }
 .radar-overlay { opacity: 0.72; }
