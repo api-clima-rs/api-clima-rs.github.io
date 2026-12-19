@@ -85,6 +85,17 @@
     return attempt(0);
   }
 
+  function fetchText(url, timeoutMs) {
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, timeoutMs || 20000) : null;
+    return fetch(url, { signal: controller ? controller.signal : undefined })
+      .then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.text();
+      })
+      .finally(function () { if (timer) clearTimeout(timer); });
+  }
+
   function haversine(lat1, lon1, lat2, lon2) {
     var R = 6371, toRad = Math.PI / 180;
     var dLat = (lat2 - lat1) * toRad, dLon = (lon2 - lon1) * toRad;
@@ -217,8 +228,23 @@
 
     input.addEventListener('input', debounce(function () {
       var items = searchCities(input.value, 8);
-      if (!input.value.trim() && document.activeElement === input) open(state.cities.slice(0, 8));
-      else open(items);
+      if (!input.value.trim() && document.activeElement === input) { open(state.cities.slice(0, 8)); return; }
+      open(items);
+      if (!items.length && input.value.trim().length >= 3) {
+        // Fallback Open-Meteo Geocoding, desambiguado para o RS.
+        var q = input.value.trim();
+        fetchJson('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) +
+          '&count=10&language=pt&format=json&countryCode=BR', 10000).then(function (json) {
+          if (input.value.trim() !== q) return;
+          var found = ((json && json.results) || [])
+            .filter(function (r) { return r.admin1 === 'Rio Grande do Sul'; })
+            .map(function (r) { return cityByName(r.name); })
+            .filter(Boolean);
+          var seen = {};
+          found = found.filter(function (c) { if (seen[c.name]) return false; seen[c.name] = 1; return true; });
+          if (found.length) open(found.slice(0, 8));
+        }).catch(function () {});
+      }
     }, 90));
 
     input.addEventListener('focus', function () {
@@ -317,7 +343,7 @@
 
   function resetCards() {
     if (state.radarTimer) { clearInterval(state.radarTimer); state.radarTimer = null; }
-    ['avisos', 'daily', 'hourly', 'radar', 'cemaden', 'ensemble', 'air', 'sun', 'geo', 'camera', 'hidro', 'marine', 'radiation', 'soil', 'solar', 'agro', 'flood', 'monitorar', 'visibilidade', 'pressao', 'rajada'].forEach(function (key) {
+    ['avisos', 'estacao', 'eventos', 'daily', 'hourly', 'radar', 'nowcasting', 'cemaden', 'queimadas', 'ensemble', 'air', 'sun', 'geo', 'camera', 'hidro', 'marine', 'ioc', 'radiation', 'soil', 'solar', 'agro', 'flood', 'monitorar', 'visibilidade', 'pressao', 'rajada', 'seasonal', 'nasa', 'natureza', 'iss'].forEach(function (key) {
       var body = $('#card-' + key + ' .card-body');
       if (!body) return;
       body.setAttribute('data-state', 'loading');
@@ -423,6 +449,15 @@
     renderEnsemble(d, id);
     renderRajada(d, id);
     renderCamera(d, id);
+    renderEstacao(d, id);
+    renderEventos(d, id);
+    renderNowcasting(d, id);
+    renderQueimadas(d, id);
+    renderIoc(d, id);
+    renderSeasonal(d, id);
+    renderNasa(d, id);
+    renderNatureza(d, id);
+    renderIss(d, id);
     renderSources(d);
   }
 
@@ -967,32 +1002,54 @@
   }
 
   function renderAvisos(d, id) {
-    var url = d.url_inmet_avisos_ativos;
-    if (!url) { failCard('avisos', 'Avisos INMET indisponíveis.'); return; }
-    fetchShared('inmet-avisos', url, true).then(function (json) {
+    var ibge = String(d.atr_ibge_codigo_cidade || '');
+    function show(rows, fonte) {
       if (id !== state.requestId) return;
-      var ibge = String(d.atr_ibge_codigo_cidade || '');
-      var all = ((json && json.hoje) || []).concat((json && json.futuro) || []);
-      var mine = all.filter(function (a) {
-        return String(a.geocodes || '').split(',').indexOf(ibge) > -1;
-      });
-      if (!mine.length) {
-        setCard('avisos', '<p class="card-note">Sem aviso ativo do INMET para esta cidade.</p>');
+      if (!rows.length) {
+        setCard('avisos', '<p class="card-note">Sem aviso ativo do INMET para esta cidade.</p>' +
+          '<p class="card-note">Fonte: ' + esc(fonte) + '</p>');
         return;
       }
-      setCard('avisos', mine.slice(0, 3).map(function (a) {
-        var cor = /^#[0-9a-fA-F]{6}$/.test(a.aviso_cor || '') ? a.aviso_cor : '';
-        var ini = a.data_inicio ? String(a.data_inicio).slice(0, 10).split('-').reverse().join('/') : '';
-        var fim = a.data_fim ? String(a.data_fim).slice(0, 10).split('-').reverse().join('/') : '';
+      setCard('avisos', rows.slice(0, 3).map(function (a) {
+        var cor = /^#[0-9a-fA-F]{6}$/.test(a.cor || '') ? a.cor : '';
         return '<div class="aviso-row"' + (cor ? ' style="border-left-color:' + cor + '"' : '') + '>' +
-          '<b>' + esc(a.descricao || 'Aviso') + (a.severidade ? ' · ' + esc(a.severidade) : '') + '</b>' +
-          '<span>' + esc(ini + (a.hora_inicio ? ' ' + a.hora_inicio : '') + ' até ' + fim + (a.hora_fim ? ' ' + a.hora_fim : '')) + '</span>' +
-          (a.riscos && a.riscos[0] ? '<span>' + esc(a.riscos[0]) + '</span>' : '') +
+          '<b>' + esc(a.titulo || 'Aviso') + (a.severidade ? ' · ' + esc(a.severidade) : '') + '</b>' +
+          (a.periodo ? '<span>' + esc(a.periodo) + '</span>' : '') +
+          (a.risco ? '<span>' + esc(a.risco) + '</span>' : '') +
         '</div>';
-      }).join(''));
-    }).catch(function () {
-      if (id === state.requestId) failCard('avisos', 'Avisos INMET indisponíveis no momento.');
-    });
+      }).join('') + '<p class="card-note">Fonte: ' + esc(fonte) + '</p>');
+    }
+    var radarUrl = d.url_radarmeteorologico_alertas;
+    var inmetUrl = d.url_inmet_avisos_ativos;
+    function viaInmet() {
+      if (!inmetUrl) { if (id === state.requestId) failCard('avisos', 'Avisos INMET indisponíveis no momento.'); return; }
+      fetchShared('inmet-avisos', inmetUrl, true).then(function (json) {
+        var all = ((json && json.hoje) || []).concat((json && json.futuro) || []);
+        var mine = all.filter(function (a) {
+          return String(a.geocodes || '').split(',').indexOf(ibge) > -1;
+        }).map(function (a) {
+          var ini = a.data_inicio ? String(a.data_inicio).slice(0, 10).split('-').reverse().join('/') : '';
+          var fim = a.data_fim ? String(a.data_fim).slice(0, 10).split('-').reverse().join('/') : '';
+          return { titulo: a.descricao, severidade: a.severidade, cor: a.aviso_cor,
+            periodo: ini + (a.hora_inicio ? ' ' + a.hora_inicio : '') + ' até ' + fim + (a.hora_fim ? ' ' + a.hora_fim : ''),
+            risco: a.riscos && a.riscos[0] };
+        });
+        show(mine, 'INMET (via proxy)');
+      }).catch(function () {
+        if (id === state.requestId) failCard('avisos', 'Avisos INMET indisponíveis no momento.');
+      });
+    }
+    if (!radarUrl) { viaInmet(); return; }
+    fetchShared('radar-alertas-rs', radarUrl, false).then(function (json) {
+      var mine = ((json && json.alertas) || []).filter(function (a) {
+        return (a.geocodes || []).map(String).indexOf(ibge) > -1;
+      }).map(function (a) {
+        return { titulo: a.evento, severidade: a.severidade,
+          periodo: (a.inicio || '') + ' até ' + (a.fim || ''),
+          risco: a.riscos && a.riscos[0] ? a.riscos[0] : (a.descricao || '') };
+      });
+      show(mine, 'INMET via RadarMeteorológico (terceiro não oficial)');
+    }).catch(viaInmet);
   }
 
   function cemadenTime(v) {
@@ -1142,13 +1199,260 @@
     });
   }
 
+
+  /* ------------------------------------------- leva aprovada 2026-12-19 -- */
+  var sharedTextCache = {};
+  function fetchSharedText(key, url) {
+    if (!sharedTextCache[key]) {
+      sharedTextCache[key] = fetchText(url, 25000)
+        .catch(function (e) { delete sharedTextCache[key]; throw e; });
+    }
+    return sharedTextCache[key];
+  }
+
+  function renderEstacao(d, id) {
+    var url = d.url_inmet_estacao_proxima;
+    if (!url) { failCard('estacao', 'Estação INMET indisponível.'); return; }
+    fetchJson(url, 15000).then(function (json) {
+      if (id !== state.requestId) return;
+      var est = (json && json.estacao) || {}, dados = (json && json.dados) || {};
+      if (!est.CODIGO) { setCard('estacao', '<p class="card-note">Sem estação automática do INMET para este município.</p>'); return; }
+      var cells = '';
+      if (dados.TEM_INS != null) cells += metricCell('Temperatura medida', num(dados.TEM_INS, 1), '°C');
+      else if (dados.TEM_MAX != null) cells += metricCell('Máxima medida', num(dados.TEM_MAX, 1), '°C');
+      if (dados.UMD_INS != null) cells += metricCell('Umidade medida', num(dados.UMD_INS, 0), '%');
+      if (dados.CHUVA != null) cells += metricCell('Chuva na hora', num(dados.CHUVA, 1), 'mm');
+      if (dados.VEN_VEL != null) cells += metricCell('Vento medido', num(dados.VEN_VEL, 1), 'm/s');
+      setCard('estacao',
+        (cells ? '<div class="metric-grid">' + cells + '</div>' : '') +
+        '<p class="card-note">Estação ' + esc(est.CODIGO) + ' · ' + esc(est.NOME || '') +
+        (est.DISTANCIA_EM_KM != null ? ' · a ' + num(est.DISTANCIA_EM_KM, 0) + ' km' : '') +
+        (dados.DT_MEDICAO ? ' · medição de ' + esc(String(dados.DT_MEDICAO).split('-').reverse().join('/')) : '') +
+        ' · observação oficial, não previsão</p>');
+    }).catch(function () {
+      if (id !== state.requestId) return;
+      setCard('estacao', '<p class="card-note">Sem estação automática do INMET para este município.</p>');
+    });
+  }
+
+  function renderEventos(d, id) {
+    var card = $('#card-eventos');
+    if (card) card.hidden = true;
+    var lat = Number(d.atr_cidade_lat), lon = Number(d.atr_cidade_lon);
+    var usgs = d.url_usgs_terremotos_300km;
+    if (usgs && usgs.indexOf('starttime=') === -1) {
+      var since = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+      usgs += '&starttime=' + since;
+    }
+    var eonet = 'https://eonet.gsfc.nasa.gov/api/v3/events?status=open&bbox=' +
+      (lon - 4).toFixed(2) + ',' + (lat + 3).toFixed(2) + ',' + (lon + 4).toFixed(2) + ',' + (lat - 3).toFixed(2);
+    Promise.all([
+      usgs ? fetchJson(usgs, 15000).catch(function () { return null; }) : Promise.resolve(null),
+      fetchJson(eonet, 15000).catch(function () { return null; })
+    ]).then(function (res) {
+      if (id !== state.requestId) return;
+      var rows = [];
+      ((res[0] && res[0].features) || []).forEach(function (f) {
+        var p = f.properties || {};
+        rows.push('Terremoto magnitude ' + num(p.mag, 1) + ' · ' + esc(p.place || 'perto daqui'));
+      });
+      ((res[1] && res[1].events) || []).forEach(function (ev) {
+        rows.push(esc(ev.title || 'Evento natural aberto'));
+      });
+      if (!rows.length) return;
+      if (card) card.hidden = false;
+      setCard('eventos', '<div class="agro-list">' + rows.slice(0, 4).map(function (r) {
+        return '<div class="agro-row"><span>Evento</span><b>' + r + '</b></div>';
+      }).join('') + '</div><p class="card-note">Só aparece quando há evento aberto num raio de 300 km / região</p>');
+    });
+  }
+
+  function renderNowcasting(d, id) {
+    var url = d.url_cptec_nowcasting_chuva_intensa_24h_png;
+    if (!url) { failCard('nowcasting', 'Mapa CPTEC indisponível.'); return; }
+    setCard('nowcasting',
+      '<img class="radar-img" alt="Mapa nacional de previsão de chuva intensa nas próximas 24 horas, CPTEC/INPE" loading="lazy" src="' + esc(url) + '">' +
+      '<p class="card-note">Mapa nacional do CPTEC/INPE · o RS aparece na parte inferior · imagem oficial, sem animação</p>');
+    var img = $('#card-nowcasting img');
+    if (img) img.addEventListener('error', function () {
+      if (id === state.requestId) failCard('nowcasting', 'Mapa CPTEC indisponível no momento.');
+    });
+  }
+
+  function renderQueimadas(d, id) {
+    var base = d.url_cptec_inpe_queimadas;
+    if (!base) { failCard('queimadas', 'Focos de calor indisponíveis.'); return; }
+    function fileFor(daysAgo) {
+      var t = new Date(Date.now() - daysAgo * 86400000);
+      var s = t.toLocaleDateString('sv-SE', { timeZone: TZ }).replace(/-/g, '');
+      return base.replace(/\/?$/, '/') + 'focos_diario_br_' + s + '.csv';
+    }
+    function load(daysAgo) {
+      return fetchSharedText('queimadas-' + daysAgo, fileFor(daysAgo))
+        .catch(function (e) { if (daysAgo < 1) return load(1); throw e; })
+        .then(function (csv) { return { csv: csv, daysAgo: daysAgo }; });
+    }
+    load(0).then(function (res) {
+      if (id !== state.requestId) return;
+      var lines = res.csv.split('\n');
+      var head = lines[0].split(',');
+      var iLat = head.indexOf('lat'), iLon = head.indexOf('lon'),
+          iMun = head.indexOf('municipio'), iUf = head.indexOf('estado_id');
+      var lat = Number(d.atr_cidade_lat), lon = Number(d.atr_cidade_lon);
+      var rs = 0, near = null, nearKm = Infinity;
+      for (var i = 1; i < lines.length; i++) {
+        if (!lines[i]) continue;
+        var cols = lines[i].split(',');
+        if (String(cols[iUf]).trim() !== '43') continue;
+        rs++;
+        var km = haversine(lat, lon, Number(cols[iLat]), Number(cols[iLon]));
+        if (km < nearKm) { nearKm = km; near = cols[iMun]; }
+      }
+      setCard('queimadas',
+        '<div class="metric-grid">' + metricCell('Focos no RS', nf0.format(rs), 'hoje') + '</div>' +
+        '<p class="card-note">' + (rs === 0
+          ? 'Nenhum foco de calor detectado no RS no arquivo do dia — zero é o dado.'
+          : 'Foco mais próximo: ' + esc(String(near || '').trim()) + ', a ' + num(nearKm, 0) + ' km') +
+        (res.daysAgo ? ' · arquivo de ontem, o de hoje ainda não saiu' : '') + '</p>');
+    }).catch(function () {
+      if (id === state.requestId) failCard('queimadas', 'Focos de calor indisponíveis no momento.');
+    });
+  }
+
+  function renderIoc(d, id) {
+    var url = d.url_ioc_nivel_mar;
+    if (!url) { failCard('ioc', 'Nível do mar indisponível.'); return; }
+    url = url.replace(/^http:/, 'https:');
+    var code = (url.match(/code=([^&]+)/) || [])[1] || '';
+    fetchJson(url, 20000).then(function (json) {
+      if (id !== state.requestId) return;
+      var rows = (Array.isArray(json) ? json : []).filter(function (r) { return r.slevel != null; });
+      if (!rows.length) { failCard('ioc', 'Nível do mar indisponível no momento.'); return; }
+      var last = rows[rows.length - 1];
+      var hourAgo = rows[Math.max(0, rows.length - 61)];
+      var trend = Number(last.slevel) - Number(hourAgo.slevel);
+      setCard('ioc',
+        '<div class="metric-grid">' +
+          metricCell('Nível', num(last.slevel, 1), 'm') +
+          metricCell('Variação 1h', (trend > 0 ? '+' : '') + num(trend * 100, 0), 'cm') +
+        '</div>' +
+        '<p class="card-note">Estação IOC ' + esc(code) + ' · última leitura ' + esc(String(last.stime || '').slice(0, 16)) + ' UTC · referência local da estação</p>');
+    }).catch(function () {
+      if (id === state.requestId) failCard('ioc', 'Nível do mar indisponível no momento.');
+    });
+  }
+
+  function renderSeasonal(d, id) {
+    var lat = d.atr_cidade_lat, lon = d.atr_cidade_lon;
+    var url = 'https://seasonal-api.open-meteo.com/v1/seasonal?latitude=' + lat + '&longitude=' + lon +
+      '&daily=temperature_2m_mean&forecast_days=180';
+    fetchJson(url, 20000).then(function (json) {
+      if (id !== state.requestId) return;
+      var daily = (json && json.daily) || {};
+      var members = Object.keys(daily).filter(function (k) { return k.indexOf('temperature_2m_mean_member') === 0; });
+      var times = daily.time || [];
+      if (!members.length || !times.length) { failCard('seasonal', 'Tendência sazonal indisponível.'); return; }
+      function meanRange(a, b) {
+        var sum = 0, n = 0;
+        members.forEach(function (k) {
+          for (var i = a; i < Math.min(b, times.length); i++) {
+            var v = Number(daily[k][i]);
+            if (!isNaN(v)) { sum += v; n++; }
+          }
+        });
+        return n ? sum / n : null;
+      }
+      setCard('seasonal',
+        '<div class="metric-grid">' +
+          metricCell('Próximos 30 dias', num(meanRange(0, 30), 1), '°C média') +
+          metricCell('30–90 dias', num(meanRange(30, 90), 1), '°C média') +
+          metricCell('90–180 dias', num(meanRange(90, 180), 1), '°C média') +
+        '</div>' +
+        '<p class="card-note">Média de ' + members.length + ' membros do modelo sazonal · tendência de meses, habilidade baixa — não é previsão do dia</p>');
+    }).catch(function () {
+      if (id === state.requestId) failCard('seasonal', 'Tendência sazonal indisponível no momento.');
+    });
+  }
+
+  function renderNasa(d, id) {
+    var url = d.url_nasa_power_daily;
+    if (!url) { failCard('nasa', 'Histórico NASA indisponível.'); return; }
+    fetchJson(url, 25000).then(function (json) {
+      if (id !== state.requestId) return;
+      var params = (json && json.properties && json.properties.parameter) || {};
+      function series(key) {
+        var obj = params[key] || {};
+        return Object.keys(obj).sort().filter(function (k) { return Number(obj[k]) > -900; })
+          .map(function (k) { return { date: k, value: Number(obj[k]) }; });
+      }
+      var temp = series('T2M'), rain = series('PRECTOTCORR'), rad = series('ALLSKY_SFC_SW_DWN');
+      if (!temp.length) { failCard('nasa', 'Histórico NASA indisponível no momento.'); return; }
+      function avg(rows) { return rows.reduce(function (s, r) { return s + r.value; }, 0) / rows.length; }
+      var last30 = temp.slice(-30), rain30 = rain.slice(-30), rad30 = rad.slice(-30);
+      var lastDate = temp[temp.length - 1].date;
+      var when = lastDate.slice(6, 8) + '/' + lastDate.slice(4, 6) + '/' + lastDate.slice(0, 4);
+      setCard('nasa',
+        '<div class="metric-grid">' +
+          metricCell('Temp. média 30d', num(avg(last30), 1), '°C') +
+          metricCell('Chuva 30d', num(rain30.reduce(function (s, r) { return s + r.value; }, 0), 0), 'mm') +
+          (rad30.length ? metricCell('Radiação média', num(avg(rad30), 1), 'kWh/m²·dia') : '') +
+        '</div>' +
+        '<p class="card-note">Histórico observado até ' + when + ' · a NASA POWER publica com alguns dias de atraso, nunca é o tempo de hoje</p>');
+    }).catch(function () {
+      if (id === state.requestId) failCard('nasa', 'Histórico NASA indisponível no momento.');
+    });
+  }
+
+  function renderNatureza(d, id) {
+    var lat = Number(d.atr_cidade_lat), lon = Number(d.atr_cidade_lon);
+    var url = 'https://api.inaturalist.org/v1/observations?nelat=' + (lat + 0.5) + '&nelng=' + (lon + 0.5) +
+      '&swlat=' + (lat - 0.5) + '&swlng=' + (lon - 0.5) + '&per_page=5&order_by=observed_on&locale=pt-BR';
+    fetchJson(url, 20000).then(function (json) {
+      if (id !== state.requestId) return;
+      var rows = (json && json.results) || [];
+      if (!rows.length) { setCard('natureza', '<p class="card-note">Sem observações recentes registradas por perto.</p>'); return; }
+      setCard('natureza', '<div class="agro-list">' + rows.slice(0, 4).map(function (r) {
+        var name = (r.taxon && (r.taxon.preferred_common_name || r.taxon.name)) || r.species_guess || 'Espécie registrada';
+        var when = r.observed_on ? String(r.observed_on).split('-').reverse().join('/') : '';
+        return '<div class="agro-row"><span>' + esc(when) + '</span><b>' + esc(name) + '</b></div>';
+      }).join('') + '</div><p class="card-note">Observações da comunidade num raio aproximado de 50 km · iNaturalist</p>');
+    }).catch(function () {
+      if (id === state.requestId) failCard('natureza', 'Observações de natureza indisponíveis no momento.');
+    });
+  }
+
+  function renderIss(d, id) {
+    var url = d.url_iss_posicao;
+    if (!url) { failCard('iss', 'Posição da ISS indisponível.'); return; }
+    fetchJson(url, 15000).then(function (json) {
+      if (id !== state.requestId) return;
+      if (!json || json.latitude == null) { failCard('iss', 'Posição da ISS indisponível no momento.'); return; }
+      var km = haversine(Number(d.atr_cidade_lat), Number(d.atr_cidade_lon), Number(json.latitude), Number(json.longitude));
+      var radius = Number(json.footprint) / 2;
+      var inside = km <= radius;
+      setCard('iss',
+        '<div class="metric-grid">' +
+          metricCell('Distância', nf0.format(Math.round(km)), 'km') +
+          metricCell('Altitude', nf0.format(Math.round(Number(json.altitude))), 'km') +
+          metricCell('Velocidade', nf0.format(Math.round(Number(json.velocity))), 'km/h') +
+        '</div>' +
+        '<p class="card-note">' + (inside
+          ? 'A ISS está dentro do círculo de visibilidade geométrica desta cidade agora.'
+          : 'A ISS está fora do círculo de visibilidade desta cidade agora.') +
+        ' Posição em tempo real; visibilidade geométrica não garante avistamento a olho nu.</p>');
+    }).catch(function () {
+      if (id === state.requestId) failCard('iss', 'Posição da ISS indisponível no momento.');
+    });
+  }
+
   /* --------------------------------------------------------------- sources -- */
   var SOURCE_GROUPS = [
     { title: 'Clima RS · ANA', keys: ['url_clima_rs_v1_ana_cotas', 'url_ana_hidro'] },
     { title: 'SNIRH · ANA (estações)', keys: ['url_snirh_estacoes_fluviometricas', 'url_snirh_estacoes_pluviometricas', 'url_snirh_estacoes_qualidade_agua'] },
     { title: 'Open-Meteo', keys: ['url_openmeteo_previsao_7d', 'url_openmeteo_qualidade_ar', 'url_openmeteo_radiacao', 'url_openmeteo_solo', 'url_openmeteo_agro', 'url_openmeteo_solar', 'url_openmeteo_marine', 'url_openmeteo_flood', 'url_openmeteo_ensemble', 'url_openmeteo_visibilidade_pressao', 'url_openmeteo_rajada_nuvens_pressao', 'url_openmeteo_elevacao', 'url_openmeteo_geocoding'] },
     { title: 'OpenStreetMap', keys: ['url_openstreetmap_v1_nominatim'] },
-    { title: 'INMET', keys: ['url_inmet_estacao_proxima', 'url_inmet_avisos_rss', 'url_inmet_avisos_ativos'] },
+    { title: 'INMET', keys: ['url_inmet_estacao_proxima', 'url_inmet_avisos_rss', 'url_inmet_avisos_ativos', 'url_radarmeteorologico_alertas'] },
+    { title: 'Defesa Civil RS', keys: ['url_defesa_civil_rs_mapa', 'url_defesa_civil_rs_docs', 'url_defesa_civil_rs_api'] },
     { title: 'SEMA/FEPAM · RS', keys: ['url_sema_qualidade_ar', 'url_sema_rede_agua', 'url_sema_balneabilidade', 'url_sema_bacia_hidrografica', 'url_sema_enchente_2024'] },
     { title: 'Climabr', keys: ['url_climabr'] },
     { title: 'INPE / CPTEC', keys: ['url_cptec_inpe_previsao', 'url_cptec_inpe_ondas', 'url_cptec_inpe_queimadas'] },
@@ -1187,6 +1491,9 @@
     url_inmet_avisos_ativos: 'Alertas meteorológicos ativos (INMET, JSON)',
     url_inmet_estacao_proxima: 'Estação INMET mais próxima (observação atual)',
     url_radarmeteorologico_alertas: 'Alertas INMET no RS (RadarMeteorológico)',
+    url_defesa_civil_rs_mapa: 'Rede hidrometeorológica estadual (mapa)',
+    url_defesa_civil_rs_docs: 'API da rede hidrometeorológica (documentação)',
+    url_defesa_civil_rs_api: 'API GraphQL da rede (estações de rio e chuva)',
     url_sema_qualidade_ar: 'Estações de qualidade do ar (SEMA/FEPAM)',
     url_sema_rede_agua: 'Rede de qualidade da água (SEMA/FEPAM)',
     url_sema_balneabilidade: 'Pontos de balneabilidade (SEMA/FEPAM)',
