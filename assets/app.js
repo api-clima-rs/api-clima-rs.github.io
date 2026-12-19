@@ -1145,25 +1145,46 @@
       var frames = (json && json.radar && json.radar.past) || [];
       var host = (json && json.host) || '';
       if (!frames.length || !host) { failCard('radar', 'Radar indisponível no momento.'); return; }
-      var lat = Number(d.atr_cidade_lat), lon = Number(d.atr_cidade_lon), z = 6;
-      var x = Math.floor((lon + 180) / 360 * Math.pow(2, z));
+      var lat = Number(d.atr_cidade_lat), lon = Number(d.atr_cidade_lon), z = 7;
+      var n = Math.pow(2, z);
+      var fx = (lon + 180) / 360 * n;
       var latRad = lat * Math.PI / 180;
-      var y = Math.floor((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * Math.pow(2, z));
-      function tile(f) { return host + f.path + '/256/' + z + '/' + x + '/' + y + '/2/1_1.png'; }
+      var fy = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n;
+      var cx = Math.floor(fx), cy = Math.floor(fy);
+      // Posição exata do município dentro da grade 3x3 de tiles (em %).
+      var mx = ((fx - (cx - 1)) / 3 * 100).toFixed(2), my = (((fy - (cy - 1)) / 3 - 0.125) / 0.75 * 100).toFixed(2);
+      var cityName = ($('#city-name') && $('#city-name').textContent) || 'Município';
+      function baseTile(tx, ty) { return 'https://tile.openstreetmap.org/' + z + '/' + tx + '/' + ty + '.png'; }
+      function radarTile(f, tx, ty) { return host + f.path + '/256/' + z + '/' + tx + '/' + ty + '/2/1_1.png'; }
       var last = frames[frames.length - 1];
       var when = new Date(last.time * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+      var tiles = '';
+      for (var dy = -1; dy <= 1; dy++) {
+        for (var dx = -1; dx <= 1; dx++) {
+          var left = ((dx + 1) / 3 * 100).toFixed(4), top = (((dy + 1) / 3 - 0.125) / 0.75 * 100).toFixed(4);
+          var pos = 'left:' + left + '%;top:' + top + '%';
+          tiles += '<img class="radar-tile" alt="" loading="lazy" style="' + pos + '" src="' + esc(baseTile(cx + dx, cy + dy)) + '" onerror="this.style.visibility=\'hidden\'">';
+          tiles += '<img class="radar-tile radar-overlay" data-radar-tile="' + (cx + dx) + '/' + (cy + dy) + '" alt="" loading="lazy" style="' + pos + '" src="' + esc(radarTile(last, cx + dx, cy + dy)) + '" onerror="this.style.visibility=\'hidden\'">';
+        }
+      }
       setCard('radar',
-        '<img class="radar-img" id="radar-img" alt="Radar de chuva próximo a esta cidade" src="' + esc(tile(last)) + '">' +
-        '<p class="card-note">Último quadro ' + esc(when) + ' (BRT) · animação das últimas 2h · fonte: <a href="https://www.rainviewer.com" target="_blank" rel="noopener">RainViewer</a></p>');
+        '<div class="radar-map" role="img" aria-label="Mapa com radar de chuva próximo a ' + esc(cityName) + '">' + tiles +
+        '<span class="radar-marker" style="left:' + mx + '%;top:' + my + '%" aria-hidden="true"></span>' +
+        '<span class="radar-marker-label" style="left:' + mx + '%;top:' + my + '%">' + esc(cityName) + '</span></div>' +
+        '<p class="card-note">Último quadro ' + esc(when) + ' (BRT) · animação das últimas 2h · radar: <a href="https://www.rainviewer.com" target="_blank" rel="noopener">RainViewer</a> · mapa: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>');
       var idx = frames.length - 1;
       var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!reduced && frames.length > 1) {
         state.radarTimer = setInterval(function () {
           if (id !== state.requestId || document.hidden) return;
-          var img = $('#radar-img');
-          if (!img) return;
+          var imgs = document.querySelectorAll('[data-radar-tile]');
+          if (!imgs.length) return;
           idx = (idx + 1) % frames.length;
-          img.src = tile(frames[idx]);
+          imgs.forEach(function (img) {
+            var parts = img.getAttribute('data-radar-tile').split('/');
+            img.style.visibility = '';
+            img.src = radarTile(frames[idx], parts[0], parts[1]);
+          });
         }, 900);
       }
     }).catch(function () {
