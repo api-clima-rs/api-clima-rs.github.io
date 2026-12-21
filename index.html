@@ -14,7 +14,7 @@
   <meta name="apple-mobile-web-app-title" content="Clima RS">
   <meta name="mobile-web-app-capable" content="yes">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="assets/app.css?v=16">
+  <link rel="stylesheet" href="assets/app.css?v=17">
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-9L0C201PP7"></script>
   <script>
@@ -203,6 +203,22 @@
           <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
         </article>
 
+        <article class="card span-2" id="card-goes">
+          <header class="card-head">
+            <h2>Nuvens agora · satélite GOES-19</h2>
+            <span class="card-src">noaa/nesdis/star</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-chart"></div></div>
+        </article>
+
+        <article class="card span-2" id="card-satelite">
+          <header class="card-head">
+            <h2>Satélite · cor verdadeira de ontem</h2>
+            <span class="card-src">nasa gibs · viirs</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-chart"></div></div>
+        </article>
+
         <article class="card" id="card-cemaden">
           <header class="card-head">
             <h2>Chuva medida</h2>
@@ -245,12 +261,28 @@
           <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
         </article>
 
+        <article class="card" id="card-opensense" hidden>
+          <header class="card-head">
+            <h2>Ar · estação comunitária próxima</h2>
+            <span class="card-src">opensensemap</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
+        </article>
+
         <article class="card" id="card-air">
           <header class="card-head">
             <h2>Qualidade do ar</h2>
             <span class="card-src">open-meteo</span>
           </header>
           <div class="card-body" data-state="loading"><div class="skeleton sk-line"></div></div>
+        </article>
+
+        <article class="card span-2" id="card-no2">
+          <header class="card-head">
+            <h2>Dióxido de nitrogênio · coluna atmosférica</h2>
+            <span class="card-src">nasa gibs · tropomi</span>
+          </header>
+          <div class="card-body" data-state="loading"><div class="skeleton sk-chart"></div></div>
         </article>
 
         <article class="card" id="card-sun">
@@ -453,7 +485,7 @@
   </footer>
 
    <script src="api/controller/cities/v1/ct.js"></script>
-   <script src="assets/app.js?v=16"></script>
+   <script src="assets/app.js?v=17"></script>
 </body>
 </html>
 
