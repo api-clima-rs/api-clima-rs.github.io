@@ -343,7 +343,7 @@
 
   function resetCards() {
     if (state.radarTimer) { clearInterval(state.radarTimer); state.radarTimer = null; }
-    ['avisos', 'estacao', 'eventos', 'daily', 'hourly', 'radar', 'nowcasting', 'cemaden', 'queimadas', 'ensemble', 'air', 'sun', 'geo', 'camera', 'hidro', 'marine', 'ioc', 'radiation', 'soil', 'solar', 'agro', 'flood', 'monitorar', 'visibilidade', 'pressao', 'rajada', 'seasonal', 'nasa', 'natureza', 'iss', 'consenso', 'raios', 'ana', 'historico', 'gdacs', 'sensor'].forEach(function (key) {
+    ['avisos', 'estacao', 'eventos', 'daily', 'hourly', 'radar', 'nowcasting', 'cemaden', 'queimadas', 'ensemble', 'air', 'sun', 'geo', 'camera', 'hidro', 'marine', 'ioc', 'radiation', 'soil', 'solar', 'agro', 'flood', 'monitorar', 'visibilidade', 'pressao', 'rajada', 'seasonal', 'nasa', 'natureza', 'iss', 'consenso', 'raios', 'ana', 'historico', 'gdacs', 'sensor', 'goes', 'satelite', 'no2', 'opensense'].forEach(function (key) {
       var body = $('#card-' + key + ' .card-body');
       if (!body) return;
       body.setAttribute('data-state', 'loading');
@@ -353,6 +353,7 @@
           : (key === 'hidro' ? '<div class="skeleton sk-row"></div><div class="skeleton sk-row"></div>'
             : '<div class="skeleton sk-line"></div><div class="skeleton sk-line"></div>');
     });
+    var floodCard = $('#card-flood'); if (floodCard) floodCard.hidden = false;
     $('#hero-metrics').innerHTML = '';
     $('#temp').textContent = '--';
     $('#condition').textContent = 'Carregando…';
@@ -464,6 +465,10 @@
     renderHistorico(d, id);
     renderGdacs(d, id);
     renderSensor(d, id);
+    renderGoes(d, id);
+    renderSatelite(d, id);
+    renderNo2(d, id);
+    renderOpenSense(d, id);
     renderSources(d);
   }
 
@@ -931,25 +936,30 @@
   }
 
   /* --------------------------------------------------------------- flood -- */function renderFlood(d, id) {
-    var url = d.url_openmeteo_flood;
-    if (!url) { failCard('flood', 'Vazão indisponível.'); return; }
+    var lat = Number(d.atr_cidade_lat), lon = Number(d.atr_cidade_lon);
+    var url = 'https://flood-api.open-meteo.com/v1/flood?latitude=' + lat + '&longitude=' + lon +
+      '&daily=river_discharge,river_discharge_p25,river_discharge_p75&forecast_days=7&timezone=America%2FSao_Paulo';
     fetchJson(url).then(function (json) {
       if (id != null && id !== state.requestId) return;
       var daily = (json && json.daily) || {};
-      var times = daily.time || [];
-      var vals = daily.river_discharge || [];
-      if (!times.length) { failCard('flood', 'Vazão indisponível.'); return; }
-      var latest = vals[vals.length - 1] || 0;
-      var html = '<div class="flood-total"><span>Vazão atual · rios</span><b>' + num(latest, 1) + ' <small>m³/s</small></b></div>' +
+      var times = daily.time || [], vals = daily.river_discharge || [];
+      var p25 = daily.river_discharge_p25 || [], p75 = daily.river_discharge_p75 || [];
+      var card = $('#card-flood');
+      if (!times.length || vals[0] == null) { if (card) card.hidden = true; return; }
+      var html = '<div class="flood-total"><span>Vazão modelada hoje · célula de ~5 km</span><b>' + num(vals[0], 1) + ' <small>m³/s</small></b></div>' +
         '<div class="agro-list">' + times.map(function (t, i) {
+          if (vals[i] == null) return '';
           var date = new Date(t + 'T12:00:00');
           var label = i === 0 ? 'Hoje' : esc(date.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''));
-          return '<div class="agro-row"><span>' + label + '</span><b>' + num(vals[i] || 0, 1) + ' <small>m³/s</small></b></div>';
-        }).join('') + '</div>';
+          var faixa = (p25[i] != null && p75[i] != null)
+            ? ' <small>faixa ' + num(p25[i], 1) + '–' + num(p75[i], 1) + '</small>' : '';
+          return '<div class="agro-row"><span>' + label + '</span><b>' + num(vals[i], 1) + ' <small>m³/s</small></b>' + faixa + '</div>';
+        }).join('') + '</div>' +
+        '<p class="card-note">Vazão modelada pelo GloFAS na célula de ~5 km do ponto — não é nível medido em estação, não nomeia o rio e não é alerta de cheia · Open-Meteo, contém informação modificada do Copernicus Emergency Management Service</p>';
       setCard('flood', html);
     }).catch(function () {
       if (id != null && id !== state.requestId) return;
-      failCard('flood', 'Vazão de rios indisponível.');
+      failCard('flood', 'Vazão modelada indisponível no momento.');
     });
   }
 
@@ -1679,6 +1689,114 @@
     });
   }
 
+  /* ------------------------------------------- leva aprovada 2026-12-20 b -- */
+  function tileMapHtml(d, z, overlayUrl, opacity, label) {
+    var lat = Number(d.atr_cidade_lat), lon = Number(d.atr_cidade_lon);
+    var n = Math.pow(2, z);
+    var fx = (lon + 180) / 360 * n;
+    var latRad = lat * Math.PI / 180;
+    var fy = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n;
+    var cx = Math.floor(fx), cy = Math.floor(fy);
+    var mx = ((fx - (cx - 1)) / 3 * 100).toFixed(2), my = (((fy - (cy - 1)) / 3 - 0.125) / 0.75 * 100).toFixed(2);
+    var cityName = ($('#city-name') && $('#city-name').textContent) || 'Município';
+    var tiles = '';
+    for (var dy = -1; dy <= 1; dy++) {
+      for (var dx = -1; dx <= 1; dx++) {
+        var left = ((dx + 1) / 3 * 100).toFixed(4), top = (((dy + 1) / 3 - 0.125) / 0.75 * 100).toFixed(4);
+        var pos = 'left:' + left + '%;top:' + top + '%';
+        tiles += '<img class="radar-tile" alt="" loading="lazy" style="' + pos + '" src="https://tile.openstreetmap.org/' +
+          z + '/' + (cx + dx) + '/' + (cy + dy) + '.png" onerror="this.style.visibility=\'hidden\'">';
+        tiles += '<img class="radar-tile radar-overlay" alt="" loading="lazy" style="' + pos + ';opacity:' + opacity +
+          '" src="' + esc(overlayUrl(cx + dx, cy + dy)) + '" onerror="this.style.visibility=\'hidden\'">';
+      }
+    }
+    return '<div class="radar-map" role="img" aria-label="' + esc(label) + ' próximo a ' + esc(cityName) + '">' + tiles +
+      '<span class="radar-marker" style="left:' + mx + '%;top:' + my + '%" aria-hidden="true"></span>' +
+      '<span class="radar-marker-label" style="left:' + mx + '%;top:' + my + '%">' + esc(cityName) + '</span></div>';
+  }
+
+  function renderGoes(d, id) {
+    var bucket = Math.floor(Date.now() / 600000);
+    var url = 'https://cdn.star.nesdis.noaa.gov/GOES19/ABI/SECTOR/ssa/GEOCOLOR/900x540.jpg?t=' + bucket;
+    setCard('goes',
+      '<img class="radar-img" alt="Imagem de satélite GOES-19 do sul da América do Sul, nuvens em cor verdadeira de dia e infravermelho à noite" loading="lazy" src="' + esc(url) + '">' +
+      '<p class="card-note">Imagem regional do sul da América do Sul, não é recorte do município · atualiza a cada 10 min com atraso de cerca de 15–25 min · horário UTC no rodapé da imagem · NOAA/NESDIS/STAR, GOES-19 ABI GeoColor</p>');
+    var img = $('#card-goes img');
+    if (img) img.addEventListener('error', function () {
+      if (id === state.requestId) failCard('goes', 'Imagem GOES-19 indisponível no momento.');
+    });
+  }
+
+  function renderSatelite(d, id) {
+    var day = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    var html = tileMapHtml(d, 7, function (x, y) {
+      return 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA21_CorrectedReflectance_TrueColor/default/' +
+        day + '/GoogleMapsCompatible_Level9/7/' + y + '/' + x + '.jpg';
+    }, 0.9, 'Imagem de satélite em cor verdadeira');
+    setCard('satelite', html +
+      '<p class="card-note">Passagem diurna de ' + esc(day.split('-').reverse().join('/')) +
+      ' (ontem, a de hoje ainda não foi publicada) · imagem de satélite, nuvens aparecem brancas · NASA GIBS/ESDIS, VIIRS NOAA-21 · mapa: © OpenStreetMap contributors</p>');
+  }
+
+  function renderNo2(d, id) {
+    var html = tileMapHtml(d, 6, function (x, y) {
+      return 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/TROPOMI_L2_Nitrogen_Dioxide_Tropospheric_Column/default/default/GoogleMapsCompatible_Level6/6/' + y + '/' + x + '.png';
+    }, 0.72, 'Mapa da coluna de dióxido de nitrogênio');
+    setCard('no2', html +
+      '<p class="card-note">Coluna troposférica diária de NO₂ (passagem ~13:30, atraso de 1–2 dias), resolução regional — não é concentração ao nível da rua; área sem cor pode ser nuvem bloqueando a leitura, não ar limpo · NASA GIBS/ESDIS, ESA/Copernicus Sentinel-5P TROPOMI · mapa: © OpenStreetMap contributors</p>');
+  }
+
+  function renderOpenSense(d, id) {
+    var card = $('#card-opensense');
+    if (card) card.hidden = true;
+    var lat = Number(d.atr_cidade_lat), lon = Number(d.atr_cidade_lon);
+    var url = 'https://api.opensensemap.org/boxes?near=' + lat + ',' + lon + '&maxDistance=50000&exposure=outdoor';
+    fetchJson(url, 15000).then(function (boxes) {
+      if (!Array.isArray(boxes) || !boxes.length) return null;
+      var near = boxes.map(function (b) {
+        b._km = haversine(lat, lon, Number(b.latitude), Number(b.longitude));
+        return b;
+      }).filter(function (b) { return !isNaN(b._km) && b._km <= 50; })
+        .sort(function (x, y) { return x._km - y._km; }).slice(0, 5);
+      if (!near.length) return null;
+      return Promise.all(near.map(function (b) {
+        return fetchJson('https://api.opensensemap.org/boxes/' + encodeURIComponent(b.id), 15000)
+          .then(function (detail) { detail._km = b._km; return detail; })
+          .catch(function () { return null; });
+      }));
+    }).then(function (details) {
+      if (id !== state.requestId || !details) return;
+      var now = Date.now(), best = null;
+      details.filter(Boolean).forEach(function (detail) {
+        var pm25 = null, pm10 = null, when = null;
+        (detail.sensors || []).forEach(function (s) {
+          var m = s.lastMeasurement;
+          if (!m || m.value == null) return;
+          var t = Date.parse(m.createdAt);
+          if (isNaN(t) || now - t > 3600000) return;
+          var v = Number(m.value);
+          if (isNaN(v) || v < 0 || v > 500) return;
+          if (s.title === 'PM2.5') { pm25 = v; when = t; }
+          if (s.title === 'PM10') pm10 = v;
+        });
+        if (pm25 == null || pm25 === 0) return;
+        if (pm10 != null && pm25 > pm10) return;
+        if (!best || detail._km < best.km) {
+          best = { name: detail.name || 'Estação comunitária', km: detail._km, pm25: pm25, pm10: pm10, when: when };
+        }
+      });
+      if (!best) return;
+      if (card) card.hidden = false;
+      var cells = metricCell('PM2.5', num(best.pm25, 1), 'µg/m³');
+      if (best.pm10 != null) cells += metricCell('PM10', num(best.pm10, 1), 'µg/m³');
+      setCard('opensense', '<div class="metric-grid">' + cells + '</div>' +
+        '<p class="card-note">' + esc(best.name) + ' · a ' + num(best.km, 0) + ' km · leitura ' +
+        esc(new Date(best.when).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: TZ })) +
+        ' · sensor comunitário de baixo custo, indicativo, sem calibração oficial · openSenseMap</p>');
+    }).catch(function () { /* condicional: sem estação perto, card segue oculto */ });
+  }
+
+
   /* --------------------------------------------------------------- sources -- */
   var SOURCE_GROUPS = [
     { title: 'Clima RS · ANA', keys: ['url_clima_rs_v1_ana_cotas', 'url_ana_hidro'] },
@@ -1798,6 +1916,27 @@
           '<span class="lr-go">' + esc(SOURCE_FORMATS[key] || 'JSON') + '</span></a>';
       }).join('');
       if (!rows) return '';
+      return '<div class="source-group"><h3>' + esc(group.title) + '</h3><div class="link-list">' + rows + '</div></div>';
+    }).join('');
+
+    var lat = Number(d.atr_cidade_lat), lon = Number(d.atr_cidade_lon);
+    var extraGroups = [
+      { title: 'Satélite · NOAA/NASA', rows: [
+        ['Nuvens GOES-19 GeoColor, setor sul (NOAA STAR)', 'https://cdn.star.nesdis.noaa.gov/GOES19/ABI/SECTOR/ssa/GEOCOLOR/900x540.jpg', 'JPG'],
+        ['NASA Worldview/GIBS (tiles de satélite)', 'https://worldview.earthdata.nasa.gov/', 'APP']
+      ] },
+      { title: 'Alertas vizinhos · WMO', rows: [
+        ['Avisos Argentina/Chile via WMO SWIC (sem CORS, só link)', 'https://severeweather.wmo.int/', 'APP']
+      ] },
+      { title: 'Vegetação · NASA', rows: [
+        ['NDVI MODIS 250 m no ponto (ORNL DAAC, lento)', 'https://modis.ornl.gov/rst/api/v1/MOD13Q1/subset?latitude=' + lat + '&longitude=' + lon + '&band=250m_16_days_NDVI&kmAboveBelow=0&kmLeftRight=0', 'JSON']
+      ] }
+    ];
+    html += extraGroups.map(function (group) {
+      var rows = group.rows.map(function (r) {
+        return '<a class="link-row" href="' + esc(r[1]) + '" target="_blank" rel="noopener">' + ICONS.external +
+          '<span class="lr-name">' + esc(r[0]) + '</span><span class="lr-go">' + esc(r[2]) + '</span></a>';
+      }).join('');
       return '<div class="source-group"><h3>' + esc(group.title) + '</h3><div class="link-list">' + rows + '</div></div>';
     }).join('');
     $('#sources-grid').innerHTML = html;
