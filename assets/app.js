@@ -343,7 +343,7 @@
 
   function resetCards() {
     if (state.radarTimer) { clearInterval(state.radarTimer); state.radarTimer = null; }
-    ['avisos', 'estacao', 'eventos', 'daily', 'hourly', 'radar', 'nowcasting', 'cemaden', 'queimadas', 'ensemble', 'air', 'sun', 'geo', 'camera', 'hidro', 'marine', 'ioc', 'radiation', 'soil', 'solar', 'agro', 'flood', 'monitorar', 'visibilidade', 'pressao', 'rajada', 'seasonal', 'nasa', 'natureza', 'iss'].forEach(function (key) {
+    ['avisos', 'estacao', 'eventos', 'daily', 'hourly', 'radar', 'nowcasting', 'cemaden', 'queimadas', 'ensemble', 'air', 'sun', 'geo', 'camera', 'hidro', 'marine', 'ioc', 'radiation', 'soil', 'solar', 'agro', 'flood', 'monitorar', 'visibilidade', 'pressao', 'rajada', 'seasonal', 'nasa', 'natureza', 'iss', 'consenso', 'raios', 'ana', 'historico', 'gdacs', 'sensor'].forEach(function (key) {
       var body = $('#card-' + key + ' .card-body');
       if (!body) return;
       body.setAttribute('data-state', 'loading');
@@ -458,6 +458,12 @@
     renderNasa(d, id);
     renderNatureza(d, id);
     renderIss(d, id);
+    renderConsenso(d, id);
+    renderRaios(d, id);
+    renderAna(d, id);
+    renderHistorico(d, id);
+    renderGdacs(d, id);
+    renderSensor(d, id);
     renderSources(d);
   }
 
@@ -1116,6 +1122,204 @@
     }).catch(function () {
       if (id === state.requestId) failCard('ensemble', 'Ensemble indisponível no momento.');
     });
+  }
+
+
+  /* ------------------------------------- consenso / raios / ana / historico -- */
+  function renderConsenso(d, id) {
+    var lat = Number(d.atr_cidade_lat), lon = Number(d.atr_cidade_lon);
+    var models = [
+      ['ecmwf_ifs025', 'IFS'], ['ecmwf_aifs025_single', 'AIFS-IA'], ['gfs_seamless', 'GFS'],
+      ['icon_seamless', 'ICON'], ['jma_seamless', 'JMA'], ['gem_seamless', 'GEM']
+    ];
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + lat + '&longitude=' + lon +
+      '&daily=temperature_2m_max&timezone=America%2FSao_Paulo&forecast_days=4&models=' +
+      models.map(function (m) { return m[0]; }).join(',');
+    fetchJson(url).then(function (json) {
+      if (id !== state.requestId) return;
+      var daily = (json && json.daily) || {}, times = daily.time || [];
+      var rows = [];
+      for (var i = 0; i < times.length; i++) {
+        var vals = models.map(function (m) {
+          var arr = daily['temperature_2m_max_' + m[0]] || [];
+          return { nome: m[1], v: Number(arr[i]) };
+        }).filter(function (x) { return !isNaN(x.v); }).sort(function (x, y) { return x.v - y.v; });
+        if (vals.length < 3) continue;
+        var med = vals[Math.floor(vals.length / 2)].v;
+        var spread = vals[vals.length - 1].v - vals[0].v;
+        var label = i === 0 ? 'Hoje' : new Date(times[i] + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+        rows.push('<div class="agro-row"><span>' + esc(label) + '</span><b>' +
+          num(vals[0].v, 1) + '–' + num(vals[vals.length - 1].v, 1) + ' <small>°C máx · mediana ' + num(med, 1) +
+          ' · divergência ' + num(spread, 1) + ' °C</small></b></div>');
+      }
+      if (!rows.length) { failCard('consenso', 'Consenso entre modelos indisponível.'); return; }
+      setCard('consenso', '<div class="agro-list">' + rows.join('') + '</div>' +
+        '<p class="card-note">Máxima de cada modelo (IFS, AIFS-IA, GFS, ICON, JMA, GEM) · divergência larga = modelos discordando</p>');
+    }).catch(function () {
+      if (id === state.requestId) failCard('consenso', 'Consenso entre modelos indisponível no momento.');
+    });
+  }
+
+  function renderRaios(d, id) {
+    var bucket = Math.floor(Date.now() / 300000);
+    var url = 'https://cdn.star.nesdis.noaa.gov/GOES19/GLM/SECTOR/ssa/EXTENT3/900x540.jpg?t=' + bucket;
+    setCard('raios',
+      '<img class="radar-img" alt="Mapa regional da América do Sul com densidade de raios detectada pelo satélite GOES-19" loading="lazy" src="' + esc(url) + '">' +
+      '<p class="card-note">Imagem regional do sul da América do Sul, não é recorte do município · quadro a cada 5 min, com atraso de cerca de 25 min · horário no rodapé da imagem · crédito CIRA/NOAA</p>');
+    var img = $('#card-raios img');
+    if (img) img.addEventListener('error', function () {
+      if (id === state.requestId) failCard('raios', 'Imagem de raios indisponível no momento.');
+    });
+  }
+
+  function xmlRows(text, tag) {
+    var doc = new DOMParser().parseFromString(text, 'text/xml');
+    return Array.prototype.slice.call(doc.getElementsByTagName(tag)).map(function (node) {
+      var row = {};
+      Array.prototype.forEach.call(node.children, function (child) { row[child.tagName] = child.textContent; });
+      return row;
+    });
+  }
+
+  function renderAna(d, id) {
+    var lat = Number(d.atr_cidade_lat), lon = Number(d.atr_cidade_lon);
+    var listUrl = 'https://telemetriaws1.ana.gov.br/ServiceANA.asmx/ListaEstacoesTelemetricas?statusEstacoes=0&origem=0';
+    fetchSharedText('ana-estacoes', listUrl).then(function (text) {
+      var stations = xmlRows(text, 'Table').filter(function (s) {
+        return /-RS$/.test(String(s['Municipio-UF'] || '').trim());
+      }).map(function (s) {
+        s._km = haversine(lat, lon, Number(s.Latitude), Number(s.Longitude));
+        return s;
+      }).filter(function (s) { return !isNaN(s._km); }).sort(function (x, y) { return x._km - y._km; }).slice(0, 3);
+      if (!stations.length) throw new Error('sem estação');
+      function fmtDate(t) {
+        return String(t.getDate()).padStart(2, '0') + '/' + String(t.getMonth() + 1).padStart(2, '0') + '/' + t.getFullYear();
+      }
+      function tryStation(i) {
+        if (i >= stations.length) throw new Error('sem dado fresco');
+        var s = stations[i];
+        var url = 'https://telemetriaws1.ana.gov.br/ServiceANA.asmx/DadosHidrometeorologicos?codEstacao=' +
+          encodeURIComponent(s.CodEstacao) + '&dataInicio=' + fmtDate(new Date(Date.now() - 86400000)) +
+          '&dataFim=' + fmtDate(new Date(Date.now() + 86400000));
+        return fetchText(url, 20000).then(function (body) {
+          var rows = xmlRows(body, 'DadosHidrometereologicos');
+          var last = rows[0];
+          if (!last || last.Nivel === '' || last.Nivel == null) return tryStation(i + 1);
+          var when = new Date(String(last.DataHora).replace(' ', 'T'));
+          if (isNaN(when) || Date.now() - when.getTime() > 6 * 3600000) return tryStation(i + 1);
+          return { s: s, last: last, when: when };
+        }).catch(function () { return tryStation(i + 1); });
+      }
+      return tryStation(0);
+    }).then(function (res) {
+      if (id !== state.requestId) return;
+      var s = res.s, last = res.last;
+      var cells = metricCell('Nível', num(last.Nivel, 0), 'cm');
+      if (last.Chuva !== '' && last.Chuva != null) cells += metricCell('Chuva da leitura', num(last.Chuva, 1), 'mm');
+      if (last.Vazao !== '' && last.Vazao != null) cells += metricCell('Vazão', num(last.Vazao, 1), 'm³/s');
+      setCard('ana', '<div class="metric-grid">' + cells + '</div>' +
+        '<p class="card-note">' + esc(s.NomeEstacao || 'Estação ANA') +
+        (s.NomeRio ? ' · ' + esc(s.NomeRio) : '') + ' · a ' + num(s._km, 1) + ' km · leitura ' +
+        esc(res.when.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + '</p>');
+    }).catch(function () {
+      if (id === state.requestId) failCard('ana', 'Telemetria ANA indisponível ou sem leitura fresca perto daqui.');
+    });
+  }
+
+  function renderHistorico(d, id) {
+    var lat = Number(d.atr_cidade_lat), lon = Number(d.atr_cidade_lon);
+    var today = new Date(new Date().toLocaleString('en-US', { timeZone: TZ }));
+    var years = [1, 2, 3, 4, 5];
+    function dayStr(yearsAgo) {
+      var t = new Date(today.getFullYear() - yearsAgo, today.getMonth(), today.getDate());
+      return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+    }
+    var key = 'vc-hist-' + lat.toFixed(2) + ',' + lon.toFixed(2) + '-' + dayStr(0);
+    if (!sharedCache[key]) {
+      sharedCache[key] = Promise.all(years.map(function (y) {
+        var day = dayStr(y);
+        var url = 'https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline/' +
+          lat + ',' + lon + '/' + day + '/' + day +
+          '?unitGroup=metric&include=days&elements=datetime,tempmax,tempmin,precip&contentType=json&appid=api-clima-rs';
+        return fetchJson(url, 15000).then(function (json) {
+          var day0 = json && json.days && json.days[0];
+          return day0 ? { ano: today.getFullYear() - y, max: day0.tempmax, min: day0.tempmin, chuva: day0.precip } : null;
+        }).catch(function () { return null; });
+      })).then(function (rows) {
+        var ok = rows.filter(Boolean);
+        if (!ok.length) throw new Error('sem histórico');
+        return ok;
+      }).catch(function (e) { delete sharedCache[key]; throw e; });
+    }
+    sharedCache[key].then(function (rows) {
+      if (id !== state.requestId) return;
+      setCard('historico', '<div class="agro-list">' + rows.map(function (r) {
+        return '<div class="agro-row"><span>' + r.ano + '</span><b>' + num(r.min, 1) + '–' + num(r.max, 1) +
+          ' <small>°C · chuva ' + num(r.chuva, 1) + ' mm</small></b></div>';
+      }).join('') + '</div>' +
+        '<p class="card-note">Mesma data em anos anteriores, dado histórico — não é previsão · crédito Visual Crossing</p>');
+    }).catch(function () {
+      if (id === state.requestId) failCard('historico', 'Histórico indisponível no momento.');
+    });
+  }
+
+  function renderGdacs(d, id) {
+    var card = $('#card-gdacs');
+    if (card) card.hidden = true;
+    var lat = Number(d.atr_cidade_lat), lon = Number(d.atr_cidade_lon);
+    var from = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+    var to = new Date().toISOString().slice(0, 10);
+    var url = 'https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=FL;DR&fromdate=' +
+      from + '&todate=' + to + '&alertlevel=red;orange;green';
+    fetchShared('gdacs', url, false).then(function (json) {
+      if (id !== state.requestId) return;
+      var rows = ((json && json.features) || []).filter(function (f) {
+        var p = f.properties || {}, c = (f.geometry && f.geometry.coordinates) || [];
+        return String(p.iscurrent) === 'true' && c[0] >= -62 && c[0] <= -49 && c[1] >= -35 && c[1] <= -26;
+      }).map(function (f) {
+        var p = f.properties || {}, c = f.geometry.coordinates;
+        var tipo = p.eventtype === 'FL' ? 'Enchente' : 'Seca';
+        var km = haversine(lat, lon, Number(c[1]), Number(c[0]));
+        return { texto: tipo + ' · ' + esc(p.country || 'região') + ' · alerta ' + esc(String(p.alertlevel || '').toLowerCase()), km: km };
+      }).sort(function (x, y) { return x.km - y.km; });
+      if (!rows.length) return;
+      if (card) card.hidden = false;
+      setCard('gdacs', '<div class="agro-list">' + rows.slice(0, 3).map(function (r) {
+        return '<div class="agro-row"><span>Evento</span><b>' + r.texto + ' <small>· ponto a ' + num(r.km, 0) + ' km</small></b></div>';
+      }).join('') + '</div>' +
+        '<p class="card-note">Ponto é referência regional do evento, não confirma impacto neste município · Global Disaster Alert and Coordination System, GDACS</p>');
+    }).catch(function () { /* condicional: sem dado, card segue oculto */ });
+  }
+
+  function renderSensor(d, id) {
+    var card = $('#card-sensor');
+    if (card) card.hidden = true;
+    var lat = Number(d.atr_cidade_lat), lon = Number(d.atr_cidade_lon);
+    var url = 'https://data.sensor.community/airrohr/v1/filter/area=' + lat + ',' + lon + ',50';
+    fetchJson(url, 15000).then(function (rows) {
+      if (id !== state.requestId || !Array.isArray(rows)) return;
+      var now = Date.now(), vals = [], nearKm = Infinity;
+      rows.forEach(function (r) {
+        var loc = r.location || {};
+        var km = haversine(lat, lon, Number(loc.latitude), Number(loc.longitude));
+        var when = Date.parse(String(r.timestamp || '').replace(' ', 'T') + 'Z');
+        if (isNaN(km) || isNaN(when) || now - when > 3600000) return;
+        (r.sensordatavalues || []).forEach(function (v) {
+          if (v.value_type !== 'P2') return;
+          var pm = Number(v.value);
+          if (isNaN(pm) || pm < 0 || pm > 500) return;
+          vals.push(pm);
+          if (km < nearKm) nearKm = km;
+        });
+      });
+      if (vals.length < 3) return;
+      vals.sort(function (x, y) { return x - y; });
+      var med = vals[Math.floor(vals.length / 2)];
+      if (card) card.hidden = false;
+      setCard('sensor', '<div class="metric-grid">' + metricCell('PM2.5 mediano', num(med, 1), 'µg/m³') + '</div>' +
+        '<p class="card-note">Mediana de ' + vals.length + ' sensores cidadãos num raio de 50 km, o mais próximo a ' +
+        num(nearKm, 0) + ' km · sensor cidadão sem calibração oficial</p>');
+    }).catch(function () { /* condicional: sem sensor perto, card segue oculto */ });
   }
 
   function renderRajada(d, id) {
